@@ -1,0 +1,16 @@
+; SPDX-FileCopyrightText: Copyright (c) 2026 Creative Artistic Technology (CAT) Camp, Lee Preimesberger
+; SPDX-License-Identifier: MIT
+; Walks the object members from %p for the one named %name: (value start or -1, end of the last value walked).
+; The found value itself is not walked.
+(program [] ((%j bytes) (%p i64) (%name bytes)) -> (i64 i64)
+  ((%m9 %v9 %e9)
+    (theta ((%m i64 %p) (%v i64 -1) (%e i64 -1))
+      ((%ks %kl %vs) (call @tp_js_key %j %m))
+      ((%k %key) (prim bytes_slice %j %ks %kl))
+      (%hit (prim and (prim lt 0 %vs) (prim bytes_eq %key %name)))
+      ((%nx %ve)
+        (if %hit
+          (then (results -1 %e))
+          (else ((%a %b %c %d %n) (call @tp_js_member %j %m)) (results %n %d))))
+      (results (prim lt 0 %nx) %nx (select %hit %vs -1) %ve)))
+  (results %v9 %e9))

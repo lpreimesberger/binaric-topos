@@ -40,6 +40,16 @@ def packages(b, ids):
     og = {s['hash']: s.get('origin') for s in json.loads(r.stdout)['subgraphs']}
     return [(lambda x: x and (x['package'], str(x['seq']), x['license'], x['author_fingerprint']))(og[h.hex()]) for h, _, _ in ids]
 
+def with_claims(b, donor):
+    """Bundle %b with its legacy claims moved into the newer format; with %donor, after that bundle's packages."""
+    T = [struct.unpack_from('<HQQ', b, 16 + 18 * i) for i in range(struct.unpack_from('<H', b, 14)[0])]
+    at, ln = next((a, l) for k, a, l in T if k == 0x8005); old = b[at:at + ln]; packs = b'[]'
+    if donor: packs = json.dumps(json.loads(o.bundle(donor)[2][0x8005])['packages'], separators=(',', ':')).encode()
+    new = b'{"format":"binaric-bundle-provenance/2","packages":' + packs + b',"unverified_claims":' + old + b'}'
+    out = bytearray(b[:at] + new + b[at + ln:])
+    for i, (k, a, l) in enumerate(T): struct.pack_into('<HQQ', out, 16 + 18 * i, k, a + (len(new) - ln if a > at else 0), len(new) if k == 0x8005 else l)
+    return bytes(out)
+
 def groups(b, n):
     v = struct.unpack(f'<{len(b) // 4}I', b); return [list(v[n + 1 + v[i]:n + 1 + v[i + 1]]) for i in range(n)]
 
@@ -70,6 +80,8 @@ def main():
     distinct = {}
     for f in sorted((ROOT / 'fixtures/bnr').glob('*.bnr')) + [pathlib.Path(a) for a in sys.argv[1:]]: distinct.setdefault(f.read_bytes(), f.name)
     jobs = [(n, b, 'birc') for b, n in distinct.items()]; m, t, _ = check(jobs[0]); print(f'{jobs[0][0]}: open and scan, whole process {t:.3f} s')
+    old, new = ((ROOT / 'fixtures/bnr' / f).read_bytes() for f in ('bhttpd-legacy.bnr', 'bhttpd.bnr'))
+    jobs += [('newer claims', with_claims(old, None), 'birc'), ('newer claims after packages', with_claims(old, new), 'birc')]
     b, name = next(iter(distinct.items())); jobs.append((name, b, 'interp')); rnd = random.Random(3)
     at = next(a for k, a, l in (struct.unpack_from('<HQQ', b, 16 + 18 * i) for i in range(16)) if k == 3); idx = o.bundle(b)[3]
     for k in range(100):

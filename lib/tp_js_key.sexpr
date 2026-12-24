@@ -1,0 +1,9 @@
+; SPDX-FileCopyrightText: Copyright (c) 2026 Creative Artistic Technology (CAT) Camp, Lee Preimesberger
+; SPDX-License-Identifier: MIT
+; Like @tp_js_member, without walking the value: (key start, key length, value start or -1).
+(program [] ((%j bytes) (%p i64)) -> (i64 i64 i64)
+  ((%k0 %q) (prim bytes_at %j %p))
+  (%ke (call @tp_js_skip %j %p))
+  ((%k1 %col) (prim bytes_at %j %ke))
+  (%ok (prim and (prim and %k0 (prim eq %q 34)) (prim and (prim lt 0 %ke) (prim and %k1 (prim eq %col 58)))))
+  (results (prim add %p 1) (prim sub (prim sub %ke %p) 2) (select %ok (prim add %ke 1) -1)))

@@ -13,35 +13,24 @@
   ; Find the packages array and the per-cell claims. A legacy section is itself the map of claims.
   ((%kk %first) (prim bytes_slice %f (prim add %po 1) 9))
   (%v2 (prim bytes_eq %first (prim str_as_bytes "\"format\":")))
-  ((%arr %claims)
-    (if (prim and %v2 (prim lt 0 %pl))
-      (then
-        ((%m9 %a9 %c9)
-          (theta ((%m i64 (prim add %po 1)) (%a i64 -1) (%c i64 -1))
-            ((%ks %kl %vs %ve %nx) (call @tp_js_member %whole %m))
-            ((%k %key) (prim bytes_slice %whole %ks %kl))
-            (results (prim lt 0 %nx) %nx (select (prim bytes_eq %key (prim str_as_bytes "packages")) %vs %a)
-              (select (prim bytes_eq %key (prim str_as_bytes "unverified_claims")) %vs %c))))
-        (results %a9 %c9))
-      (else (results -1 (select (prim lt 0 %pl) %po -1)))))
+  (%isv2 (prim and %v2 (prim lt 0 %pl)))
+  (%arr
+    (if %isv2
+      (then ((%a %e) (call @tp_js_find %whole (prim add %po 1) (prim str_as_bytes "packages"))) (results %a))
+      (else (results -1))))
   ; Packages: claim their roots in order.
-  ((%p9 %pk9 %qe9 %t1 %q1)
-    (theta ((%p i64 (select (prim lt 0 %arr) (prim add %arr 1) -1)) (%pk bytes #x"") (%qe i64 0) (%t buf %t0) (%q buf %q0))
+  ((%p9 %ae9 %pk9 %qe9 %t1 %q1)
+    (theta ((%p i64 (select (prim lt 0 %arr) (prim add %arr 1) -1)) (%ae i64 -1) (%pk bytes #x"") (%qe i64 0) (%t buf %t0) (%q buf %q0))
       ((%k %c) (prim bytes_at %whole %p))
-      ((%p2 %pk2 %qe2 %t2 %q2)
+      ((%p2 %ae2 %pk2 %qe2 %t2 %q2)
         (if (prim and %k (prim eq %c 123))
           (then
             ; {"record":{...},...}
-            ((%m9 %r9)
-              (theta ((%m i64 (prim add %p 1)) (%r i64 -1))
-                ((%ks %kl %vs %ve %nx) (call @tp_js_member %whole %m))
-                ((%k2 %key) (prim bytes_slice %whole %ks %kl))
-                (%hit (prim bytes_eq %key (prim str_as_bytes "record")))
-                (results (prim lt 0 %nx) %nx (select %hit %vs %r))))
-            ((%row %rh)
+            ((%r9 %e0) (call @tp_js_find %whole (prim add %p 1) (prim str_as_bytes "record")))
+            ((%row %rh %oe)
               (if (prim lt 0 %r9)
-                (then ((%a %b) (call @tp_origin %whole %r9)) (results %a %b))
-                (else (results #x"0000000000000000000000000000000000000000000000000000000000000000" -1))))
+                (then ((%a %b %c0) (call @tp_origin %whole %r9)) (results %a %b %c0))
+                (else (results #x"0000000000000000000000000000000000000000000000000000000000000000" -1 %e0))))
             (%id0 (prim shr_u (prim bytes_len %pk) 5))
             ((%h9 %qe8 %t8 %q8)
               (theta ((%h i64 (select (prim lt 0 %rh) (prim add %rh 1) -1)) (%qx i64 %qe) (%tt buf %t) (%qq buf %q))
@@ -51,11 +40,17 @@
                 ((%ta %new) (call @tp_claim_pkg %tt (select (prim and %hk (prim lt 0 %vs)) %id -1) %id0))
                 (%qa (call @tp_put32 %qq (select %new (prim shl %qx 2) -4) %id))
                 (results (prim lt 0 %nx) %nx (prim add %qx (select %new 1 0)) %ta %qa)))
-            (%e (call @tp_js_skip %whole %p))
+            ; The package ends after whatever follows its record.
+            ((%tk %tc) (prim bytes_at %whole %oe))
+            (%last
+              (if (prim and %tk (prim eq %tc 44))
+                (then ((%a %z) (call @tp_js_find %whole (prim add %oe 1) #x"")) (results %z))
+                (else (results %oe))))
+            (%e (select (prim lt %p %last) (prim add %last 1) -1))
             ((%sk %sep) (prim bytes_at %whole %e))
-            (results (select (prim and %sk (prim eq %sep 44)) (prim add %e 1) -1) (prim bytes_concat %pk %row) %qe8 %t8 %q8))
-          (else (results -1 %pk %qe %t %q))))
-      (results (prim lt 0 %p2) %p2 %pk2 %qe2 %t2 %q2)))
+            (results (select (prim and %sk (prim eq %sep 44)) (prim add %e 1) -1) (prim add %e 1) (prim bytes_concat %pk %row) %qe8 %t8 %q8))
+          (else (results -1 (prim add %p 1) %pk %qe %t %q))))
+      (results (prim lt 0 %p2) %p2 %ae2 %pk2 %qe2 %t2 %q2)))
   ; Spread each claim to everything it calls, breadth first, callees in hash order.
   ((%i9 %qe7 %t3 %q3)
     (theta ((%i i64 0) (%qe i64 %qe9) (%t buf %t1) (%q buf %q1))
@@ -85,6 +80,10 @@
             (results %qe8 %t8 %q8))
           (else (results %qe %t %q))))
       (results %live (prim add %i 1) %qe2 %t2 %q2)))
+  (%claims
+    (if %isv2
+      (then ((%a %e) (call @tp_js_find %whole (select (prim lt 0 %arr) (prim add %ae9 1) -1) (prim str_as_bytes "unverified_claims"))) (results %a))
+      (else (results (select (prim lt 0 %pl) %po -1)))))
   ; Claims made cell by cell. Equal name and sequence share a package row.
   ((%c9 %pk8 %t4)
     (theta ((%m i64 (select (prim lt 0 %claims) (prim add %claims 1) -1)) (%pk bytes %pk9) (%t buf %t3))
@@ -94,7 +93,7 @@
           (then
             ((%hk %hash) (call @tp_unhex %whole %ks))
             (%id (call @tp_find_cell %f %ix %n %hash 0))
-            ((%row %rh) (call @tp_origin %whole %vs))
+            ((%row %rh %oe) (call @tp_origin %whole %vs))
             (%np (prim shr_u (prim bytes_len %pk) 5))
             (%no (call @tp_u32 %row 0)) (%nl (call @tp_u32 %row 4)) (%so (call @tp_u32 %row 8)) (%sl (call @tp_u32 %row 12))
             ((%a0 %nm) (prim bytes_slice %whole %no %nl))
