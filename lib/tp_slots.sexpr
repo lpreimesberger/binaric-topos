@@ -1,0 +1,35 @@
+; SPDX-FileCopyrightText: Copyright (c) 2026 Creative Artistic Technology (CAT) Camp, Lee Preimesberger
+; SPDX-License-Identifier: MIT
+; Numbers every variable of a decoded cell: (first slot per region u32, per node u32 first slot and u32 outputs, slots).
+; Region arguments come first, then node outputs, both by id.
+(program [] ((%b bytes) (%nr i64) (%nn i64) (%rt bytes) (%nt bytes)) -> (bytes bytes i64)
+  (%r0 (call @tp_zeros (prim shl %nr 2)))
+  ((%i9 %s9 %rb)
+    (theta ((%i i64 0) (%s i64 0) (%t buf %r0))
+      (%ao (call @tp_u32 %rt (prim add (prim shl %i 5) 4)))
+      (%c (call @tp_u32 %b %ao))
+      (%t2 (call @tp_put32 %t (prim shl %i 2) %s))
+      (%i2 (prim add %i 1))
+      (results (prim lt %i2 %nr) %i2 (prim add %s %c) %t2)))
+  (%n0 (call @tp_zeros (prim shl %nn 3)))
+  ((%j9 %z9 %nb)
+    (theta ((%j i64 0) (%s i64 %s9) (%t buf %n0))
+      (%row (prim shl %j 5))
+      (%c0 (call @tp_u16 %nt (prim add %row 2)))
+      (%c
+        (if (prim eq %c0 65535)
+          (then
+            (%po (call @tp_u32 %nt (prim add %row 8)))
+            (%l (call @tp_u32 %b %po))
+            ((%k %id) (prim bytes_slice %b (prim add %po 4) %l))
+            ((%fk %nm %o %rw) (call @tp_contract %id))
+            (results %o))
+          (else (results %c0))))
+      (%live (prim lt %j %nn))
+      (%w (call @tp_w64 (prim bitor %s (prim shl %c 32))))
+      ((%t2 %wk) (prim buf_write %t (select %live (prim shl %j 3) -1) %w))
+      (%j2 (prim add %j 1))
+      (results (prim lt %j2 %nn) %j2 (prim add %s (select %live %c 0)) %t2)))
+  (%rf (prim buf_freeze %rb))
+  (%nf (prim buf_freeze %nb))
+  (results %rf %nf %z9))

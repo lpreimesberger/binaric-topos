@@ -1,0 +1,15 @@
+; SPDX-FileCopyrightText: Copyright (c) 2026 Creative Artistic Technology (CAT) Camp, Lee Preimesberger
+; SPDX-License-Identifier: MIT
+; The names feeding %c edges at %q, each after a space.
+(program [] ((%b bytes) (%q i64) (%c i64) (%r i64) (%rt bytes) (%ot bytes) (%rb bytes) (%nb bytes) (%sl bytes) (%pl bytes)) -> (bytes)
+  ((%i9 %t9)
+    (theta ((%i i64 0) (%t bytes #x""))
+      (%t2
+        (if (prim lt %i %c)
+          (then
+            (%n (call @tp_src %b (prim add %q (prim mul %i 14)) %r %rt %ot %rb %nb %sl %pl))
+            (results (prim bytes_concat %t #x"20" %n)))
+          (else (results %t))))
+      (%i2 (prim add %i 1))
+      (results (prim lt %i2 %c) %i2 %t2)))
+  (results %t9))

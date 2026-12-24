@@ -1,0 +1,19 @@
+; SPDX-FileCopyrightText: Copyright (c) 2026 Creative Artistic Technology (CAT) Camp, Lee Preimesberger
+; SPDX-License-Identifier: MIT
+; Lowercase hex.
+(program [] ((%b bytes)) -> (bytes)
+  (%n (prim bytes_len %b))
+  (%z (call @tp_zeros (prim shl %n 1)))
+  ((%i9 %o9)
+    (theta ((%i i64 0) (%o buf %z))
+      ((%k %c) (prim bytes_at %b %i))
+      ((%k1 %h) (prim bytes_at (prim str_as_bytes "0123456789abcdef") (prim shr_u %c 4)))
+      ((%k2 %l) (prim bytes_at (prim str_as_bytes "0123456789abcdef") (prim bitand %c 15)))
+      (%p (prim shl %i 1))
+      ((%o1 %w1) (prim buf_set %o (select %k %p -1) %h))
+      ((%o2 %w2) (prim buf_set %o1 (select %k (prim add %p 1) -1) %l))
+      (%i2 (prim add %i 1))
+      (results (prim lt %i2 %n) %i2 %o2)))
+  (%all (prim buf_freeze %o9))
+  ((%sk %r) (prim bytes_slice %all 0 (prim shl %n 1)))
+  (results %r))

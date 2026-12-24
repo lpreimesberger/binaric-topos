@@ -1,0 +1,7 @@
+; SPDX-FileCopyrightText: Copyright (c) 2026 Creative Artistic Technology (CAT) Camp, Lee Preimesberger
+; SPDX-License-Identifier: MIT
+; Prints the counted type list at %p in parentheses.
+(program [] ((%b bytes) (%p i64)) -> (bytes)
+  (%n (call @tp_u32 %b %p))
+  ((%q %t) (call @tp_fmt_ty %b (prim add %p 4) %n))
+  (results (prim bytes_concat #x"28" %t #x"29")))

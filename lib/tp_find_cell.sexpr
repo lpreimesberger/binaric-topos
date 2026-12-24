@@ -1,0 +1,16 @@
+; SPDX-FileCopyrightText: Copyright (c) 2026 Creative Artistic Technology (CAT) Camp, Lee Preimesberger
+; SPDX-License-Identifier: MIT
+; Binary search for the hash at %ko in %key among the %n INDEX entries starting at %ix: cell id, or -1.
+(program [] ((%f bytes) (%ix i64) (%n i64) (%key bytes) (%ko i64)) -> (i64)
+  ((%lo9 %hi9 %r9)
+    (theta ((%lo i64 0) (%hi i64 %n) (%r i64 -1))
+      (%mid (prim shr_u (prim add %lo %hi) 1))
+      (%c
+        (if (prim lt %lo %hi)
+          (then (%v (call @tp_hash_cmp %key %ko %f (prim add %ix (prim mul %mid 44)))) (results %v))
+          (else (results 2))))
+      (%hit (prim eq %c 0))
+      (%lo2 (select (prim eq %c 1) (prim add %mid 1) %lo))
+      (%hi2 (select (prim eq %c -1) %mid %hi))
+      (results (prim and (prim not %hit) (prim lt %lo2 %hi2)) %lo2 %hi2 (select %hit %mid -1))))
+  (results %r9))

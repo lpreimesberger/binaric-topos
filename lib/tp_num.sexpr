@@ -1,0 +1,5 @@
+; SPDX-FileCopyrightText: Copyright (c) 2026 Creative Artistic Technology (CAT) Camp, Lee Preimesberger
+; SPDX-License-Identifier: MIT
+; %v in decimal, as bytes.
+(program [] ((%v i64)) -> (bytes)
+  (results (prim str_as_bytes (prim i64_to_str %v))))

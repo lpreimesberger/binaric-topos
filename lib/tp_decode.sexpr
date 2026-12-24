@@ -1,0 +1,100 @@
+; SPDX-FileCopyrightText: Copyright (c) 2026 Creative Artistic Technology (CAT) Camp, Lee Preimesberger
+; SPDX-License-Identifier: MIT
+; Decodes one object: (ok, code, error offset, effects, regions, nodes, region table, node table, order table).
+; Region, eight u32: parent node, args offset, results offset, node count, first order slot, results-edge offset,
+; depth, next sibling region. Node: kind u8, sub u8, outputs u16, then u32 region, payload offset, inputs offset,
+; input count, first child region, child count, output types offset. Order maps first slot + rank to node id.
+; None is 0xffffffff; ids are preorder; offsets are relative to the object.
+; Codes: 20 not an object, 21 bad type, 22 bad node, 23 bad edge, 24 too deep, 25 too many nodes, 26 trailing bytes.
+(program [] ((%b bytes)) -> (bool i64 i64 i64 i64 i64 bytes bytes bytes)
+  (%len (prim bytes_len %b))
+  ((%hk %hd) (prim bytes_slice %b 0 19))
+  (%dom (prim bytes_eq %hd (prim str_as_bytes "binaric-rvsdg-v0.13")))
+  (%eff (call @tp_u64 %b 19))
+  ; The smallest node takes 7 bytes and the smallest region 16.
+  ((%dk %maxn) (prim div_s %len 7))
+  (%rb0 (call @tp_zeros (prim add (prim shl %len 1) 32)))
+  (%nb0 (call @tp_zeros (prim add (prim shl %maxn 5) 32)))
+  (%ob0 (call @tp_zeros (prim add (prim shl %maxn 2) 4)))
+  ((%sk %st0) (prim buf_new 2112 0))
+  ; mode 0 opens a region, 1 reads a node head or closes the region, 2 enters a child region or reads inputs.
+  ((%p9 %mode9 %code9 %dep9 %nr9 %nn9 %no9 %r9 %k9 %n9 %x9 %l9 %c9 %base9 %args9 %rb9 %nb9 %ob9 %st9)
+    (theta ((%p i64 27) (%mode i64 0) (%code i64 (select %dom 0 20)) (%dep i64 0) (%nr i64 0) (%nn i64 0) (%no i64 0)
+            (%r i64 0) (%k i64 0) (%n i64 0) (%x i64 -1) (%l i64 0) (%c i64 -1) (%base i64 0) (%args i64 0)
+            (%rb buf %rb0) (%nb buf %nb0) (%ob buf %ob0) (%st buf %st0))
+      ((%Ap %Am %Ae %Ad %Anr %Ann %Ano %Ar %Ak %An %Ax %Al %Ac %Ab %Aa %Arb %Anb %Aob %Ast)
+        (if (prim eq %mode 1)
+          (then
+            ((%Bp %Bm %Be %Bd %Bnn %Br %Bk %Bn %Bx %Bl %Bc %Bb %Ba %Brb %Bnb %Bob %Bst)
+              (if (prim lt %k %n)
+                (then
+                  ((%q %kind %sub %out %kids %ot) (call @tp_node_head %b %p))
+                  (%w0 (prim bitor (prim bitor %kind (prim shl %sub 8)) (prim shl %out 16)))
+                  (%rec (call @tp_rec32 %w0 %r (prim add %p 1) 0 0 (select (prim lt 0 %kids) %nr -1) %kids %ot))
+                  ((%nb1 %wk) (prim buf_write %nb (prim shl %nn 5) %rec))
+                  (%ob1 (call @tp_put32 %ob (prim shl (prim add %base %k) 2) %nn))
+                  (results (select (prim lt %q 0) %p %q) 2 (select (prim lt %q 0) 22 0) %dep (prim add %nn 1)
+                    %r %k %n %nn %kids -1 %base %args %rb %nb1 %ob1 %st))
+                (else
+                  (%c0 (call @tp_u32 %b %p))
+                  (%e0 (prim add %p 4))
+                  ((%rb1 %ak %aw) (prim buf_read %rb (prim add (prim shl %r 5) 8) 4))
+                  (%ro (call @tp_u32 %aw 0))
+                  (%rc (call @tp_u32 %b %ro))
+                  (%q (call @tp_edges %b %e0 %c0 true 0 %args %n))
+                  (%rb2 (call @tp_put32 %rb1 (prim add (prim shl %r 5) 20) %e0))
+                  (%bad (prim or (prim lt %q 0) (prim not (prim eq %c0 %rc))))
+                  (%up (prim sub %dep 1))
+                  ((%st1 %fk %fr) (prim buf_read %st (prim shl %up 5) 32))
+                  (%f0 (call @tp_u32 %fr 0)) (%f1 (call @tp_u32 %fr 4)) (%f2 (call @tp_u32 %fr 8)) (%f3 (call @tp_u32 %fr 12))
+                  (%f4 (call @tp_u32 %fr 16)) (%f5 (call @tp_u32 %fr 20)) (%f6 (call @tp_u32 %fr 24)) (%f7 (call @tp_u32 %fr 28))
+                  (results (select %bad %p %q) (select (prim eq %dep 0) 3 2) (select %bad 23 0) %up %nn
+                    %f0 %f1 %f2 %f3 %f4 %f5 %f6 %f7 %rb2 %nb %ob %st1))))
+            (results %Bp %Bm %Be %Bd %nr %Bnn %no %Br %Bk %Bn %Bx %Bl %Bc %Bb %Ba %Brb %Bnb %Bob %Bst))
+          (else
+            ((%Cp %Cm %Ce %Cd %Cnr %Cno %Cr %Ck %Cn %Cl %Cc %Cb %Ca %Crb %Cnb %Cst)
+              (if (prim eq %mode 0)
+                (then
+                  (%ro (call @tp_skip_tys %b %p))
+                  (%co (call @tp_skip_tys %b %ro))
+                  (%cnt (call @tp_u32 %b %co))
+                  (%ac (call @tp_u32 %b %p))
+                  (%rec (call @tp_rec32 %x %p %ro %cnt %no 0 %dep -1))
+                  ((%rb1 %wk) (prim buf_write %rb (prim shl %nr 5) %rec))
+                  (%tot (prim add %no %cnt))
+                  (%many (prim or (prim lt %maxn %tot) (prim lt 100000 %tot)))
+                  (%bad (prim or (prim lt %co 0) (prim lt %cnt 0)))
+                  (%e (select %bad 21 (select %many 25 0)))
+                  (results (select (prim eq %e 0) (prim add %co 4) %p) 1 %e %dep (prim add %nr 1) %tot
+                    %nr 0 %cnt 0 -1 %no %ac %rb1 %nb %st))
+                (else
+                  ((%Dp %Dm %De %Dd %Dk %Dl %Dc %Drb %Dnb %Dst)
+                    (if (prim lt 0 %l)
+                      (then
+                        (%rb1 (call @tp_put32 %rb (select (prim lt %c 0) -1 (prim add (prim shl %c 5) 28)) %nr))
+                        (%fr (call @tp_rec32 %r %k %n %x (prim sub %l 1) %nr %base %args))
+                        ((%st1 %wk) (prim buf_write %st (prim shl %dep 5) %fr))
+                        (results %p 0 (select (prim lt 63 %dep) 24 0) (prim add %dep 1) %k %l %c %rb1 %nb %st1))
+                      (else
+                        (%c0 (call @tp_u32 %b %p))
+                        (%e0 (prim add %p 4))
+                        (%q (call @tp_edges %b %e0 %c0 false %k %args %k))
+                        (%w (call @tp_w64 (prim bitor (prim bitand %e0 4294967295) (prim shl %c0 32))))
+                        ((%nb1 %wk) (prim buf_write %nb (prim add (prim shl %x 5) 12) %w))
+                        (%bad (prim lt %q 0))
+                        (results (select %bad %p %q) 1 (select %bad 23 0) %dep (prim add %k 1) %l %c %rb %nb1 %st))))
+                  (results %Dp %Dm %De %Dd %nr %no %r %Dk %n %Dl %Dc %base %args %Drb %Dnb %Dst))))
+            (results %Cp %Cm %Ce %Cd %Cnr %nn %Cno %Cr %Ck %Cn %x %Cl %Cc %Cb %Ca %Crb %Cnb %ob %Cst))))
+      (%e2 (select (prim eq %code 0) %Ae %code))
+      (%go (prim and (prim eq %e2 0) (prim lt %Am 3)))
+      (results %go %Ap %Am %e2 %Ad %Anr %Ann %Ano %Ar %Ak %An %Ax %Al %Ac %Ab %Aa %Arb %Anb %Aob %Ast)))
+  (%code (select (prim eq %code9 0) (select (prim eq %p9 %len) 0 26) %code9))
+  (%ok (prim eq %code 0))
+  (%s1 (prim buf_freeze %st9))
+  (%rz (prim buf_freeze %rb9))
+  (%nz (prim buf_freeze %nb9))
+  (%oz (prim buf_freeze %ob9))
+  ((%q1 %rt) (prim bytes_slice %rz 0 (select %ok (prim shl %nr9 5) 0)))
+  ((%q2 %nt) (prim bytes_slice %nz 0 (select %ok (prim shl %nn9 5) 0)))
+  ((%q3 %ot) (prim bytes_slice %oz 0 (select %ok (prim shl %nn9 2) 0)))
+  (results %ok %code (select %ok 0 (select (prim eq %code 20) 0 %p9)) %eff (select %ok %nr9 0) (select %ok %nn9 0) %rt %nt %ot))

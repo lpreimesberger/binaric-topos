@@ -1,0 +1,13 @@
+#!/bin/sh
+# SPDX-License-Identifier: MIT
+# SPDX-FileCopyrightText: Copyright (c) 2026 Creative Artistic Technology (CAT) Camp, Lee Preimesberger
+# Imports the cells, exports the test bundle and runs every suite at once. Arguments: extra .bnr files.
+cd "$(dirname "$0")/.." || exit 1
+python3 tools/gen_contracts.py --check || exit 1
+for d in lib app test; do binaric project import-dir "$d" >/dev/null || exit 1; done
+mkdir -p dist; binaric store export t_sections t_decode t_cells t_print t_scan -o dist/test.bnr >/dev/null || exit 1
+tmp=$(mktemp -d); pids=
+for t in sections decode cells print scan; do python3 "test/test_$t.py" "$@" >"$tmp/$t" 2>&1 & pids="$pids $!"; done
+bad=0; for p in $pids; do wait "$p" || bad=1; done
+for t in sections decode cells print scan; do echo "== $t"; cat "$tmp/$t"; done
+rm -r "$tmp"; [ $bad = 0 ] && echo "ALL PASSED" || echo "FAILED"; exit $bad

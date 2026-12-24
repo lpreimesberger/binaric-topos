@@ -1,0 +1,18 @@
+; SPDX-FileCopyrightText: Copyright (c) 2026 Creative Artistic Technology (CAT) Camp, Lee Preimesberger
+; SPDX-License-Identifier: MIT
+; The name of the variable feeding the edge at %q, in the region at row %r of the region table.
+(program [] ((%b bytes) (%q i64) (%r i64) (%rt bytes) (%ot bytes) (%rb bytes) (%nb bytes) (%sl bytes) (%pl bytes)) -> (bytes)
+  ((%k %sk) (prim bytes_at %b %q))
+  (%si (call @tp_u32 %b (prim add %q 1)))
+  (%sp (call @tp_u16 %b (prim add %q 5)))
+  (%slot
+    (if (prim eq %sk 0)
+      (then (%s (call @tp_u32 %rb (prim shl %r 2))) (results (prim add %s %si)))
+      (else
+        (%ob (call @tp_u32 %rt (prim add (prim shl %r 5) 16)))
+        (%id (call @tp_u32 %ot (prim shl (prim add %ob %si) 2)))
+        (%s (call @tp_u32 %nb (prim shl %id 3)))
+        (%c (call @tp_u32 %nb (prim add (prim shl %id 3) 4)))
+        (results (select (prim lt %sp %c) (prim add %s %sp) 536870911)))))
+  (%n (call @tp_slot_name %sl %pl %slot))
+  (results %n))

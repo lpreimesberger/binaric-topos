@@ -1,0 +1,69 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: MIT
+# SPDX-FileCopyrightText: Copyright (c) 2026 Creative Artistic Technology (CAT) Camp, Lee Preimesberger
+"""Checks call graph, contract use, flags and debug-name spans, on real bundles and ones with damaged objects.
+usage: test_scan.py [extra.bnr ...]   (needs dist/test.bnr)"""
+import json, os, pathlib, random, struct, subprocess, sys, tempfile, time
+from concurrent.futures import ThreadPoolExecutor
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / 'tools/oracle'))
+import bnrdec as o
+NONE = 0xffffffff
+
+def contract_rows():
+    b = bytes.fromhex((ROOT / 'lib/tp_contracts.sexpr').read_text().split('#x"')[1].split('"')[0]); n = struct.unpack_from('<I', b)[0]
+    return {b[a:a + l].decode(): i for i in range(n) for a, l in [struct.unpack_from('<II', b, 4 + 28 * i)]}
+ROWS = contract_rows()
+
+def expect(b):
+    _, _, S, idx, _, _, _ = o.bundle(b); ids = {h: i for i, (h, _, _) in enumerate(idx)}; callees, uses, flags = [], [], []
+    for h, a, l in idx:
+        x = S[3][a:a + l]; fl = 0 if o.blake3(x) == h else 4; cs, us = [], []
+        try:
+            P = o.obj(x)
+            for n in P.nodes:
+                if 'target' in n and (c := ids.get(n['target'], NONE)) not in cs: cs.append(c)
+                if n['k'] in ('bedrock', 'periph'): us.append(ROWS.get(n['cid'], NONE))
+                if n['k'] == 'theta': fl |= 16
+        except Exception: fl |= 8; cs, us = [], []
+        callees.append(cs); uses.append(us); flags.append(fl)
+    callers = [[i for i, cs in enumerate(callees) if j in cs] for j in range(len(idx))]
+    dbg = json.loads(S[0x8006]) if 0x8006 in S else {}
+    return callees, callers, uses, flags, [dbg.get(h.hex()) for h, _, _ in idx]
+
+def groups(b, n):
+    v = struct.unpack(f'<{len(b) // 4}I', b); return [list(v[n + 1 + v[i]:n + 1 + v[i + 1]]) for i in range(n)]
+
+def check(job):
+    name, b, engine = job; want = expect(b); n = len(want[3])
+    with tempfile.TemporaryDirectory() as d:
+        (pathlib.Path(d) / 'x.bnr').write_bytes(b); t = time.time()
+        r = subprocess.run(['binaric', 'run', str(ROOT / 'dist/test.bnr'), '--root', 't_scan', '--engine', engine, '--fuel', 'unlimited',
+                            '--fs-root', d, 'x.bnr', 'out.bin'], capture_output=True, text=True, timeout=150); t = time.time() - t
+        out = pathlib.Path(d) / 'out.bin'
+        if r.returncode or not out.exists(): return f'FAIL {name}: {(r.stderr or r.stdout)[-300:]}', t, want
+        raw = out.read_bytes()
+    p, T = 0, []
+    while p < len(raw): l = struct.unpack_from('<I', raw, p)[0]; T.append(raw[p + 4:p + 4 + l]); p += 4 + l
+    recs = [struct.unpack_from('<8I', T[0], 32 * i) for i in range(n)]
+    got = [groups(x, n) for x in T[1:]] + [[r[5] & 28 for r in recs], [json.loads(b[r[6]:r[6] + r[7]]) if r[7] else None for r in recs]]
+    for what, g, w in zip(('callees', 'callers', 'contracts', 'flags', 'debug names'), got, want):
+        if g != w: i = next(i for i in range(n) if g[i] != w[i]); return f'FAIL {name} {engine}: {what} of cell {i}: want {str(w[i])[:200]} got {str(g[i])[:200]}', t, want
+    return None, t, want
+
+def main():
+    print(subprocess.run(['binaric', '--version'], capture_output=True, text=True).stdout.splitlines()[:2])
+    distinct = {}
+    for f in sorted((ROOT / 'fixtures/bnr').glob('*.bnr')) + [pathlib.Path(a) for a in sys.argv[1:]]: distinct.setdefault(f.read_bytes(), f.name)
+    jobs = [(n, b, 'birc') for b, n in distinct.items()]; m, t, _ = check(jobs[0]); print(f'{jobs[0][0]}: open and scan, whole process {t:.3f} s')
+    b, name = next(iter(distinct.items())); jobs.append((name, b, 'interp')); rnd = random.Random(3)
+    at = next(a for k, a, l in (struct.unpack_from('<HQQ', b, 16 + 18 * i) for i in range(16)) if k == 3); idx = o.bundle(b)[3]
+    for k in range(100):
+        x = bytearray(b)
+        for _ in range(3): _, a, l = rnd.choice(idx); x[at + a + rnd.randrange(l)] ^= 1 << rnd.randrange(8)
+        jobs.append((f'damaged {k}', bytes(x), 'birc'))
+    with ThreadPoolExecutor(min(8, max(1, (os.cpu_count() or 2) // 2))) as ex: res = list(ex.map(check, jobs))
+    bad = [m for m, _, _ in res if m]; print('\n'.join(bad[:6])); fl = [f for _, _, w in res for f in w[3]]
+    print(f'{len(distinct)} distinct bundles, {len(jobs)} cases, {sum(len(c) for _, _, w in res for c in w[0])} calls, {sum(f & 4 > 0 for f in fl)} damaged and {sum(f & 8 > 0 for f in fl)} undecodable cells, {len(bad)} failures')
+    sys.exit(bool(bad))
+main()

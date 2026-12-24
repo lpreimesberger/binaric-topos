@@ -1,0 +1,9 @@
+; SPDX-FileCopyrightText: Copyright (c) 2026 Creative Artistic Technology (CAT) Camp, Lee Preimesberger
+; SPDX-License-Identifier: MIT
+; %v as four little-endian bytes.
+(program [] ((%v i64)) -> (bytes)
+  (%a (prim bytes_of_u8 %v))
+  (%b (prim bytes_of_u8 (prim shr_u %v 8)))
+  (%c (prim bytes_of_u8 (prim shr_u %v 16)))
+  (%d (prim bytes_of_u8 (prim shr_u %v 24)))
+  (results (prim bytes_concat %a %b %c %d)))

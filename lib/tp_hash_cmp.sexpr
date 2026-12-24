@@ -1,0 +1,12 @@
+; SPDX-FileCopyrightText: Copyright (c) 2026 Creative Artistic Technology (CAT) Camp, Lee Preimesberger
+; SPDX-License-Identifier: MIT
+; Orders two 32-byte hashes, %a at %ao against %b at %bo: -1, 0 or 1. Both must be in range.
+(program [] ((%a bytes) (%ao i64) (%b bytes) (%bo i64)) -> (i64)
+  ((%i9 %r9)
+    (theta ((%i i64 0) (%r i64 0))
+      ((%k0 %x) (prim bytes_at %a (prim add %ao %i)))
+      ((%k1 %y) (prim bytes_at %b (prim add %bo %i)))
+      (%c (select (prim lt %x %y) -1 (select (prim lt %y %x) 1 0)))
+      (%i2 (prim add %i 1))
+      (results (prim and (prim eq %c 0) (prim lt %i2 32)) %i2 %c)))
+  (results %r9))

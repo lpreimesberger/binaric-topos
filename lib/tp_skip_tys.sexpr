@@ -1,0 +1,15 @@
+; SPDX-FileCopyrightText: Copyright (c) 2026 Creative Artistic Technology (CAT) Camp, Lee Preimesberger
+; SPDX-License-Identifier: MIT
+; Skips a counted type list at %p: next offset, or -1.
+(program [] ((%b bytes) (%p i64)) -> (i64)
+  (%n (call @tp_u32 %b %p))
+  (%r
+    (if (prim or (prim lt %p 0) (prim lt %n 0))
+      (then (results -1))
+      (else
+        (%z
+          (if (prim eq %n 0)
+            (then (results (prim add %p 4)))
+            (else ((%q %l) (call @tp_skip_ty %b (prim add %p 4) %n)) (results %q))))
+        (results %z))))
+  (results %r))

@@ -1,0 +1,16 @@
+; SPDX-FileCopyrightText: Copyright (c) 2026 Creative Artistic Technology (CAT) Camp, Lee Preimesberger
+; SPDX-License-Identifier: MIT
+; True if %s has no space, bracket, quote or semicolon. %var also requires a leading % and a second character.
+(program [] ((%s bytes) (%var bool)) -> (bool)
+  (%n (prim bytes_len %s))
+  ((%fk %fc) (prim bytes_at %s 0))
+  (%lead (select %var (prim and (prim eq %fc 37) (prim lt 1 %n)) (prim and %fk (prim not (prim eq %fc 35)))))
+  ((%i9 %ok9)
+    (theta ((%i i64 0) (%ok bool %lead))
+      ((%k %c) (prim bytes_at %s %i))
+      (%ws (prim or (prim eq %c 32) (prim and (prim lt 8 %c) (prim lt %c 14))))
+      (%br (prim or (prim or (prim eq %c 40) (prim eq %c 41)) (prim or (prim eq %c 91) (prim eq %c 93))))
+      (%bad (prim and %k (prim or (prim or %ws %br) (prim or (prim eq %c 34) (prim eq %c 59)))))
+      (%o (prim and %ok (prim not %bad)))
+      (results (prim and %o %k) (prim add %i 1) %o)))
+  (results %ok9))

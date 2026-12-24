@@ -1,0 +1,11 @@
+; each event: host rasterizes the same 4002-command frame into a 1280x720 image
+(program [ui] ((%w0 (cap window))) -> ((cap window))
+  ((%w1 %id %e1) (bedrock ui_image_create %w0 1280 720 185536767))
+  ((%fk %f) (call @pb_frame 1500 1500 1000 0 0))
+  (%sf (call @pb_err true 0 0))
+  ((%wf) (theta ((%w (cap window) %w1))
+    ((%w3 %kind %a %b %c %text) (bedrock ui_poll_event %w -1))
+    ((%w4 %ok %err) (bedrock ui_image_render %w3 %id %f))
+    ((%w5 %pok %perr) (bedrock ui_present %w4 %sf))
+    (results (prim and (prim not (prim eq %kind 1)) %pok) %w5)))
+  (results %wf))

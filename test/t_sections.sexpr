@@ -1,0 +1,14 @@
+; SPDX-FileCopyrightText: Copyright (c) 2026 Creative Artistic Technology (CAT) Camp, Lee Preimesberger
+; SPDX-License-Identifier: MIT
+; Test driver: prints "ok code offset" and then the ten (offset length) section slots of a bundle.
+(program [io fs] ((%root (cap fs_root)) (%out (cap stdout)) (%path str)) -> ((cap fs_root) (cap stdout))
+  ((%r1 %rok %f %re) (call @tp_read_file %root (prim str_as_bytes %path)))
+  ((%ok %code %off %tab) (call @tp_sections %f))
+  (%head (prim str_concat (select %ok "1 " "0 ") (prim i64_to_str %code) " " (prim i64_to_str %off)))
+  ((%i9 %s9)
+    (theta ((%i i64 0) (%s str %head))
+      (%v (call @tp_u32 %tab (prim mul %i 4)))
+      (%i2 (prim add %i 1))
+      (results (prim lt %i2 20) %i2 (prim str_concat %s " " (prim i64_to_str %v)))))
+  (%o2 (bedrock stdout_write %out %s9))
+  (results %r1 %o2))

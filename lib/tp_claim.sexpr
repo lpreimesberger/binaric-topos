@@ -1,0 +1,23 @@
+; SPDX-FileCopyrightText: Copyright (c) 2026 Creative Artistic Technology (CAT) Camp, Lee Preimesberger
+; SPDX-License-Identifier: MIT
+; Adds %name to region %r's set of used names: (set, true if it was free).
+; The set is an open-addressed table of 8-byte hashes; its size is a power of two.
+(program [] ((%h buf) (%r i64) (%name bytes)) -> (buf bool)
+  (%rw (call @tp_w32 %r))
+  (%dg (call @blake3_hash (prim bytes_concat %rw %name)))
+  ((%k %w0) (prim bytes_slice %dg 0 8))
+  ((%k1 %first) (prim bytes_at %w0 0))
+  ((%k2 %rest) (prim bytes_slice %w0 1 7))
+  (%w (prim bytes_concat (prim bytes_of_u8 (prim bitor %first 1)) %rest))
+  (%lo (call @tp_u32 %w 1))
+  ((%h1 %cap) (prim buf_len %h))
+  (%mask (prim sub (prim shr_u %cap 3) 1))
+  ((%i9 %r9 %h9)
+    (theta ((%i i64 (prim bitand %lo %mask)) (%res i64 0) (%t buf %h1))
+      ((%t1 %rk %cur) (prim buf_read %t (prim shl %i 3) 8))
+      (%free (prim bytes_eq %cur #x"0000000000000000"))
+      (%same (prim bytes_eq %cur %w))
+      ((%t2 %wk) (prim buf_write %t1 (select %free (prim shl %i 3) -1) %w))
+      (%s (select %free 1 (select %same 2 0)))
+      (results (prim eq %s 0) (prim bitand (prim add %i 1) %mask) %s %t2)))
+  (results %h9 (prim eq %r9 1)))

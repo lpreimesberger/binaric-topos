@@ -1,0 +1,24 @@
+; SPDX-FileCopyrightText: Copyright (c) 2026 Creative Artistic Technology (CAT) Camp, Lee Preimesberger
+; SPDX-License-Identifier: MIT
+; Test driver: writes "ok code offset cells" as four u32 and then the cell table of bundle %path to %dst.
+(program [io fs] ((%root (cap fs_root)) (%out (cap stdout)) (%path str) (%dst str)) -> ((cap fs_root) (cap stdout))
+  ((%r1 %rok %f %re) (call @tp_read_file %root (prim str_as_bytes %path)))
+  ((%sok %sc %so %sec) (call @tp_sections %f))
+  ((%ok %code %off %n %tab)
+    (if %sok
+      (then ((%a %b %c %d %e) (call @tp_cells %f %sec)) (results %a %b %c %d %e))
+      (else (results false %sc %so 0 #x""))))
+  (%h0 (call @tp_w32 (select %ok 1 0)))
+  (%h1 (call @tp_w32 %code))
+  (%h2 (call @tp_w32 %off))
+  (%h3 (call @tp_w32 %n))
+  ((%r2 %op) (bedrock fs_open %r1 (prim str_as_bytes %dst) 14))
+  (%wrote
+    (match %op
+      (arm 0 (%h)
+        ((%hh %wk %wn) (bedrock fs_write %h (prim bytes_concat %h0 %h1 %h2 %h3 %tab)))
+        ((%ck %ce) (bedrock fs_close/2 %hh))
+        (results %wn))
+      (arm 1 (%e) (results (prim sub 0 %e)))))
+  (%o2 (bedrock stdout_write %out (prim i64_to_str %wrote)))
+  (results %r2 %o2))

@@ -1,0 +1,20 @@
+; SPDX-FileCopyrightText: Copyright (c) 2026 Creative Artistic Technology (CAT) Camp, Lee Preimesberger
+; SPDX-License-Identifier: MIT
+; Live-window probe: presents 600 frames of 300 moving rects, then exits. Time the process to get ms per frame.
+(program [ui] ((%w0 (cap window))) -> ((cap window))
+  ((%w9 %i9)
+    (theta ((%w (cap window) %w0) (%i i64 0))
+      ((%w1 %k %a %b %c %t) (bedrock ui_poll_event %w 0))
+      ((%b0 %c0) (call @cu_frame_begin 32768 185536767))
+      ((%j9 %bf %cf)
+        (theta ((%j i64 0) (%bb buf %b0) (%cc i64 %c0))
+          (%x (prim add (prim mul (prim bitand %j 31) 28) (prim bitand %i 63)))
+          (%y (prim mul (prim shr_u %j 5) 40))
+          ((%b1 %c1) (call @cu_rect %bb %cc %x %y 22 30 4 1437270015))
+          (%j2 (prim add %j 1))
+          (results (prim lt %j2 300) %j2 %b1 %c1)))
+      ((%ok %fr) (call @cu_frame_end %bf %cf))
+      ((%w2 %pk %pe) (bedrock ui_present %w1 %fr))
+      (%i2 (prim add %i 1))
+      (results (prim and (prim lt %i2 600) (prim not (prim eq %k 1))) %w2 %i2)))
+  (results %w9))

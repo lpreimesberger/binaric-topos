@@ -1,0 +1,126 @@
+; SPDX-FileCopyrightText: Copyright (c) 2026 Creative Artistic Technology (CAT) Camp, Lee Preimesberger
+; SPDX-License-Identifier: MIT
+; Prints a decoded cell exactly as the compiler does. %f, %ix, %n and %cells name call targets; %d is the cell's
+; debug-name JSON, or empty.
+(program [] ((%f bytes) (%ix i64) (%n i64) (%cells bytes) (%b bytes) (%eff i64) (%nr i64) (%nn i64) (%rt bytes) (%nt bytes) (%ot bytes) (%d bytes)) -> (bytes)
+  ((%sl %pl %rb %nb) (call @tp_names %b %nr %nn %rt %nt %d))
+  ((%spk %sp1) (prim buf_new 512 32))
+  (%blank (prim buf_freeze %sp1))
+  (%ef (call @tp_fmt_eff %eff))
+  (%ao (call @tp_u32 %rt 4))
+  (%ro (call @tp_u32 %rt 8))
+  (%ab (call @tp_binds %b %ao 0 #x"" -1 0 %rt %ot %rb %nb %sl %pl))
+  (%rs (call @tp_fmt_tys %b %ro))
+  (%head (prim bytes_concat (prim str_as_bytes "(program ") %ef #x"20" %ab (prim str_as_bytes " -> ") %rs (prim str_as_bytes " ; r0\n")))
+  (%o0 (call @tp_zeros (prim shl (prim bytes_len %b) 1)))
+  ((%o1 %p1) (call @tp_emit %o0 0 %head))
+  ((%sk %s0) (prim buf_new 2112 0))
+  ; mode 1 prints the next statement of region r, or its results; mode 2 opens the next child region of node x.
+  ((%m9 %r9 %k9 %x9 %c9 %in9 %j9 %q9 %dp9 %p9 %o9 %s9)
+    (theta ((%m i64 1) (%r i64 0) (%k i64 0) (%x i64 0) (%c i64 0) (%in i64 2) (%j i64 0) (%q i64 0) (%dp i64 0) (%p i64 %p1) (%o buf %o1) (%s buf %s0))
+      (%rr (prim shl %r 5))
+      (%cnt (call @tp_u32 %rt (prim add %rr 12)))
+      (%body (prim eq %m 1))
+      (%id
+        (if %body
+          (then
+            (%ob (call @tp_u32 %rt (prim add %rr 16)))
+            (%i (call @tp_u32 %ot (prim shl (prim add %ob %k) 2)))
+            (results %i))
+          (else (results %x))))
+      (%nw (prim shl %id 5))
+      (%w0 (call @tp_u32 %nt %nw))
+      (%kind (prim bitand %w0 255))
+      (%po (call @tp_u32 %nt (prim add %nw 8)))
+      (%io (call @tp_u32 %nt (prim add %nw 12)))
+      ((%skk %ind) (prim bytes_slice %blank 0 %in))
+      ((%m2 %r2 %k2 %x2 %c2 %in2 %j2 %q2 %dp2 %t2 %s2)
+        (if %body
+          (then
+            ((%Am %Ar %Ak %Ax %Ac %Ain %Aj %Aq %Adp %At %As)
+              (if (prim lt %k %cnt)
+                (then
+                  (%sub (prim bitand (prim shr_u %w0 8) 255))
+                  (%ic (call @tp_u32 %nt (prim add %nw 16)))
+                  (%ch (call @tp_u32 %nt (prim add %nw 20)))
+                  (%oo (call @tp_u32 %nt (prim add %nw 28)))
+                  (%s1 (call @tp_u32 %nb (prim shl %id 3)))
+                  (%oc (call @tp_u32 %nb (prim add (prim shl %id 3) 4)))
+                  ((%z9 %l9)
+                    (theta ((%z i64 0) (%l bytes #x""))
+                      (%v (call @tp_slot_name %sl %pl (prim add %s1 %z)))
+                      (%has (prim lt %z %oc))
+                      (%z2 (prim add %z 1))
+                      (results (prim lt %z2 %oc) %z2 (select %has (prim bytes_concat %l (select (prim eq %z 0) #x"" #x"20") %v) %l))))
+                  (%lhs (select (prim eq %oc 1) %l9 (prim bytes_concat #x"28" %l9 #x"29")))
+                  (%open (prim bytes_concat %ind #x"28" %lhs))
+                  (%nest (prim or (prim or (prim eq %kind 3) (prim eq %kind 4)) (prim or (prim eq %kind 8) (prim eq %kind 11))))
+                  (%txt
+                    (if %nest
+                      (then
+                        (%pre (prim bytes_concat %open #x"0a" %ind (prim str_as_bytes "  (")))
+                        (%y
+                          (if (prim or (prim eq %kind 3) (prim eq %kind 8))
+                            (then
+                              (%gam (prim eq %kind 3))
+                              (%fo
+                                (if %gam
+                                  (then (results %po))
+                                  (else ((%e %u) (call @tp_skip_ty %b %po 1)) (results %e))))
+                              (%cv (call @tp_src %b %io %r %rt %ot %rb %nb %sl %pl))
+                              (%is (call @tp_num %id))
+                              (%px (prim bytes_concat (prim str_as_bytes (select %gam "%g" "%m")) %is (prim str_as_bytes "_a")))
+                              (%cb (call @tp_binds %b %fo 0 %px (prim add %io 14) %r %rt %ot %rb %nb %sl %pl))
+                              (%os (call @tp_fmt_tys %b %oo))
+                              (results (prim bytes_concat (prim str_as_bytes (select %gam "gamma " "match ")) %cv #x"20" %cb (prim str_as_bytes " -> ") %os)))
+                            (else (results (prim str_as_bytes (select (prim eq %kind 4) "theta " "par"))))))
+                        (results (prim bytes_concat %pre %y)))
+                      (else
+                        (%a (call @tp_srcs %b %io %ic %r %rt %ot %rb %nb %sl %pl))
+                        (%e (call @tp_expr %b %kind %sub %po %a %f %ix %n %cells))
+                        (results (prim bytes_concat %open #x"20" %e #x"290a")))))
+                  (results (select %nest 2 1) %r (prim add %k (select %nest 0 1)) %id %ch %in 0 %io %dp %txt %s))
+                (else
+                  (%eo (call @tp_u32 %rt (prim add %rr 20)))
+                  (%rc (call @tp_u32 %b (prim sub %eo 4)))
+                  (%v (call @tp_srcs %b %eo %rc %r %rt %ot %rb %nb %sl %pl))
+                  (%up (prim sub %dp 1))
+                  ((%sa %fk %fr) (prim buf_read %s (prim shl %up 5) 32))
+                  (%f0 (call @tp_u32 %fr 0)) (%f1 (call @tp_u32 %fr 4)) (%f2 (call @tp_u32 %fr 8)) (%f3 (call @tp_u32 %fr 12))
+                  (%f4 (call @tp_u32 %fr 16)) (%f5 (call @tp_u32 %fr 20)) (%f6 (call @tp_u32 %fr 24))
+                  (results 2 %f0 %f1 %f2 %f3 %f4 %f5 %f6 %up (prim bytes_concat %ind (prim str_as_bytes "(results") %v (prim str_as_bytes "))")) %sa))))
+            (results %Am %Ar %Ak %Ax %Ac %Ain %Aj %Aq %Adp %At %As))
+          (else
+            ((%Bm %Br %Bk %Bx %Bc %Bin %Bj %Bq %Bdp %Bt %Bs)
+              (if (prim eq %c 4294967295)
+                (then
+                  (results 1 %r (prim add %k 1) %x %c %in 0 0 %dp (prim str_as_bytes (select (prim eq %kind 4) ")\n" "))\n")) %s))
+                (else
+                  (%cr (prim shl %c 5))
+                  (%nx (call @tp_u32 %rt (prim add %cr 28)))
+                  (%ca (call @tp_u32 %rt (prim add %cr 4)))
+                  (%cs (call @tp_u32 %rt (prim add %cr 8)))
+                  (%ac (call @tp_u32 %b %ca))
+                  (%sb (call @tp_u32 %rb (prim shl %c 2)))
+                  (%the (prim eq %kind 4))
+                  (%par (prim eq %kind 11))
+                  (%bd (call @tp_binds %b %ca %sb #x"" (select (prim or %the %par) %q -1) %r %rt %ot %rb %nb %sl %pl))
+                  (%rx (call @tp_fmt_tys %b %cs))
+                  (%cn (call @tp_num %c))
+                  (%js (call @tp_num %j))
+                  (%arm (prim bytes_concat (prim str_as_bytes "arm ") %js))
+                  (%lab (select %par (prim str_as_bytes "branch") (select (prim eq %kind 8) %arm
+                    (prim str_as_bytes (select (prim eq %j 0) "branch false" "branch true")))))
+                  (%mid (prim bytes_concat (prim str_as_bytes " -> ") %rx))
+                  (%h (select %the %bd (prim bytes_concat #x"0a" %ind (prim str_as_bytes "    (") %lab #x"20" %bd %mid)))
+                  (%fr (call @tp_rec32 %r %k %x %nx %in (prim add %j 1) (prim add %q (select %par (prim mul %ac 14) 0)) 0))
+                  ((%sa %wk) (prim buf_write %s (prim shl %dp 5) %fr))
+                  (results 1 %c 0 0 0 (prim add %in (select %the 4 6)) 0 0 (prim add %dp 1)
+                    (prim bytes_concat %h (prim str_as_bytes " ; r") %cn #x"0a") %sa))))
+            (results %Bm %Br %Bk %Bx %Bc %Bin %Bj %Bq %Bdp %Bt %Bs))))
+      ((%o2 %p2) (call @tp_emit %o %p %t2))
+      (results (prim not (prim lt %dp2 0)) %m2 %r2 %k2 %x2 %c2 %in2 %j2 %q2 %dp2 %p2 %o2 %s2)))
+  (%gone (prim buf_freeze %s9))
+  (%all (prim buf_freeze %o9))
+  ((%k %r) (prim bytes_slice %all 0 %p9))
+  (results %r))

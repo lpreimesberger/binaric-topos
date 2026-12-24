@@ -1,0 +1,20 @@
+; SPDX-FileCopyrightText: Copyright (c) 2026 Creative Artistic Technology (CAT) Camp, Lee Preimesberger
+; SPDX-License-Identifier: MIT
+; Reads 64 lowercase hex digits at %p: (ok, 32 bytes).
+(program [] ((%f bytes) (%p i64)) -> (bool bytes)
+  ((%bk %b0) (prim buf_new 32 0))
+  ((%i9 %ok9 %b9)
+    (theta ((%i i64 0) (%ok bool true) (%b buf %b0))
+      ((%k0 %a) (prim bytes_at %f (prim add %p (prim shl %i 1))))
+      ((%k1 %c) (prim bytes_at %f (prim add %p (prim add (prim shl %i 1) 1))))
+      (%ad (prim lt %a 58))
+      (%cd (prim lt %c 58))
+      (%h (prim sub %a (select %ad 48 87)))
+      (%l (prim sub %c (select %cd 48 87)))
+      (%g (prim and (prim lt_u %h 16) (prim lt_u %l 16)))
+      ((%b2 %k) (prim buf_set %b %i (prim bitand (prim bitor (prim shl %h 4) %l) 255)))
+      (%o (prim and %ok %g))
+      (%i2 (prim add %i 1))
+      (results (prim and %o (prim lt %i2 32)) %i2 %o %b2)))
+  (%r (prim buf_freeze %b9))
+  (results %ok9 %r))

@@ -1,0 +1,17 @@
+; SPDX-FileCopyrightText: Copyright (c) 2026 Creative Artistic Technology (CAT) Camp, Lee Preimesberger
+; SPDX-License-Identifier: MIT
+; Reads a whole file: (root, ok, bytes, errno). Asks for 16 MiB at a time; small chunks make this quadratic.
+(program [fs] ((%root (cap fs_root)) (%path bytes)) -> ((cap fs_root) bool bytes i64)
+  ((%r2 %opened) (bedrock fs_open %root %path 1))
+  ((%ok %data %err)
+    (match %opened
+      (arm 0 (%file)
+        ((%ff %af %okf %ef)
+          (theta ((%f (cap file) %file) (%a bytes #x"") (%k bool true) (%e i64 0))
+            ((%f2 %rk %c %er) (bedrock fs_read %f 16777216))
+            (%go (prim and %rk (prim lt 0 (prim bytes_len %c))))
+            (results %go %f2 (prim bytes_concat %a %c) %rk %er)))
+        ((%co %ce) (bedrock fs_close/2 %ff))
+        (results %okf %af %ef))
+      (arm 1 (%e) (results false #x"" %e))))
+  (results %r2 %ok %data %err))

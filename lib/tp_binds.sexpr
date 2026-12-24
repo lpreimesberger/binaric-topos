@@ -1,0 +1,27 @@
+; SPDX-FileCopyrightText: Copyright (c) 2026 Creative Artistic Technology (CAT) Camp, Lee Preimesberger
+; SPDX-License-Identifier: MIT
+; Prints a parenthesised binding list, ((name type source) ...), for the counted types at %to.
+; Names come from slot %s0 on, or are %pre and an index when %pre is not empty. No source when %q is negative.
+(program [] ((%b bytes) (%to i64) (%s0 i64) (%pre bytes) (%q i64) (%r i64) (%rt bytes) (%ot bytes) (%rb bytes) (%nb bytes) (%sl bytes) (%pl bytes)) -> (bytes)
+  (%n (call @tp_u32 %b %to))
+  ((%i9 %p9 %t9)
+    (theta ((%i i64 0) (%p i64 (prim add %to 4)) (%t bytes #x"28"))
+      ((%p2 %t2)
+        (if (prim lt %i %n)
+          (then
+            ((%pn %ty) (call @tp_fmt_ty %b %p 1))
+            (%is (call @tp_num %i))
+            (%sn (call @tp_slot_name %sl %pl (prim add %s0 %i)))
+            (%nm (select (prim eq (prim bytes_len %pre) 0) %sn (prim bytes_concat %pre %is)))
+            (%src
+              (if (prim lt %q 0)
+                (then (results #x""))
+                (else
+                  (%x (call @tp_src %b (prim add %q (prim mul %i 14)) %r %rt %ot %rb %nb %sl %pl))
+                  (results (prim bytes_concat #x"20" %x)))))
+            (%gap (select (prim eq %i 0) #x"28" #x"2028"))
+            (results %pn (prim bytes_concat %t %gap %nm #x"20" %ty %src #x"29")))
+          (else (results %p %t))))
+      (%i2 (prim add %i 1))
+      (results (prim lt %i2 %n) %i2 %p2 %t2)))
+  (results (prim bytes_concat %t9 #x"29")))

@@ -1,0 +1,30 @@
+; SPDX-FileCopyrightText: Copyright (c) 2026 Creative Artistic Technology (CAT) Camp, Lee Preimesberger
+; SPDX-License-Identifier: MIT
+; Checks %c edges at %p: next offset, or -1. Inputs (%res false) must target node %at, ports 0..;
+; results (%res true) must target result 0... Sources: arguments below %args, node ranks below %ranks.
+(program [] ((%b bytes) (%p i64) (%c i64) (%res bool) (%at i64) (%args i64) (%ranks i64)) -> (i64)
+  (%len (prim bytes_len %b))
+  (%fits (prim and (prim and (prim not (prim lt %c 0)) (prim lt %c 65536))
+    (prim not (prim lt %len (prim add %p (prim mul %c 14))))))
+  (%good
+    (if (prim and %fits (prim lt 0 %c))
+      (then
+        ((%i9 %ok9)
+          (theta ((%i i64 0) (%ok bool true))
+            (%q (prim add %p (prim mul %i 14)))
+            ((%k0 %sk) (prim bytes_at %b %q))
+            (%si (call @tp_u32 %b (prim add %q 1)))
+            (%sp (call @tp_u16 %b (prim add %q 5)))
+            ((%k1 %dk) (prim bytes_at %b (prim add %q 7)))
+            (%di (call @tp_u32 %b (prim add %q 8)))
+            (%dp (call @tp_u16 %b (prim add %q 12)))
+            (%arg (prim and (prim eq %sk 0) (prim and (prim lt %si %args) (prim eq %sp 0))))
+            (%nod (prim and (prim eq %sk 1) (prim lt %si %ranks)))
+            (%wd (prim and (prim eq %di (select %res %i %at)) (prim eq %dp (select %res 0 %i))))
+            (%dst (prim and (prim eq %dk (select %res 1 0)) %wd))
+            (%o (prim and (prim or %arg %nod) %dst))
+            (%i2 (prim add %i 1))
+            (results (prim and %o (prim lt %i2 %c)) %i2 %o)))
+        (results %ok9))
+      (else (results %fits))))
+  (results (select %good (prim add %p (prim mul %c 14)) -1)))

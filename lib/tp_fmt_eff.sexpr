@@ -1,0 +1,17 @@
+; SPDX-FileCopyrightText: Copyright (c) 2026 Creative Artistic Technology (CAT) Camp, Lee Preimesberger
+; SPDX-License-Identifier: MIT
+; An effect mask as [io fs ...].
+(program [] ((%e i64)) -> (bytes)
+  ((%i9 %t9)
+    (theta ((%i i64 0) (%t bytes #x"5b"))
+      (%on (prim eq (prim bitand (prim shr_u %e %i) 1) 1))
+      (%t2
+        (if %on
+          (then
+            (%w (call @tp_word (prim add 176 %i)))
+            (%gap (select (prim eq (prim bytes_len %t) 1) #x"" #x"20"))
+            (results (prim bytes_concat %t %gap %w)))
+          (else (results %t))))
+      (%i2 (prim add %i 1))
+      (results (prim lt %i2 14) %i2 %t2)))
+  (results (prim bytes_concat %t9 #x"5d")))

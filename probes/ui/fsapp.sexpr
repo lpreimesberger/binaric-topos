@@ -1,0 +1,13 @@
+; lists the granted root, reads fixed file wb.bnr in one fs_read, shows sizes
+(program [ui fs] ((%w0 (cap window)) (%r0 (cap fs_root))) -> ((cap window) (cap fs_root))
+  ((%r1 %lok %ls %lerr) (bedrock fs_list %r0 (prim str_as_bytes ".")))
+  ((%r2 %op) (bedrock fs_open %r1 (prim str_as_bytes "big.json") 1))
+  (%n (match %op
+    (arm 0 (%fh) ((%f2 %ok %b %e) (bedrock fs_read %fh 33554432)) ((%q1 %q2) (bedrock fs_close/2 %f2)) (results (prim bytes_len %b)))
+    (arm 1 (%er) (results (prim sub 0 %er)))))
+  ((%b0 %c0) (call @cu_frame_begin 4096 185536767))
+  ((%b1 %c1) (call @cu_text %b0 %c0 10 10 600 1 14 4294967295 (prim str_as_bytes (prim str_concat "file bytes " (prim i64_to_str %n)))))
+  ((%b2 %c2) (call @cu_text %b1 %c1 10 40 600 1 12 4294967295 %ls))
+  ((%k %f) (call @cu_frame_end %b2 %c2))
+  ((%w1 %ok2 %e2) (bedrock ui_present %w0 %f))
+  (results %w1 %r2))

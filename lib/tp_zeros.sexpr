@@ -1,0 +1,12 @@
+; SPDX-FileCopyrightText: Copyright (c) 2026 Creative Artistic Technology (CAT) Camp, Lee Preimesberger
+; SPDX-License-Identifier: MIT
+; A zeroed buffer of at least %n bytes (rounded up to 64 times a power of two). Not limited to 65535.
+(program [] ((%n i64)) -> (buf)
+  ((%k %b) (prim buf_new 64 0))
+  (%z (prim buf_freeze %b))
+  (%out
+    (theta ((%a bytes %z))
+      (%more (prim lt (prim bytes_len %a) %n))
+      (results (prim lt (prim shl (prim bytes_len %a) 1) %n) (select %more (prim bytes_concat %a %a) %a))))
+  (%r (prim buf_of_bytes %out))
+  (results %r))

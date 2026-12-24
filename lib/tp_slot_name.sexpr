@@ -1,0 +1,8 @@
+; SPDX-FileCopyrightText: Copyright (c) 2026 Creative Artistic Technology (CAT) Camp, Lee Preimesberger
+; SPDX-License-Identifier: MIT
+; The name of variable slot %s, or ? when there is none.
+(program [] ((%sl bytes) (%pl bytes) (%s i64)) -> (bytes)
+  (%o (call @tp_u32 %sl (prim shl %s 3)))
+  (%l (call @tp_u32 %sl (prim add (prim shl %s 3) 4)))
+  ((%k %n) (prim bytes_slice %pl %o %l))
+  (results (select (prim and %k (prim lt 0 %l)) %n #x"3f")))

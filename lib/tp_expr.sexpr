@@ -1,0 +1,91 @@
+; SPDX-FileCopyrightText: Copyright (c) 2026 Creative Artistic Technology (CAT) Camp, Lee Preimesberger
+; SPDX-License-Identifier: MIT
+; Prints a node without child regions. %a is its inputs, each after a space.
+(program [] ((%b bytes) (%kind i64) (%sub i64) (%po i64) (%a bytes) (%f bytes) (%ix i64) (%n i64) (%cells bytes)) -> (bytes)
+  (%body
+    (if (prim lt %kind 2)
+      (then
+        (%x
+          (if (prim eq %kind 1)
+            (then (%w (call @tp_word %sub)) (results (prim bytes_concat (prim str_as_bytes "prim ") %w %a)))
+            (else
+              (%l (call @tp_u32 %b (prim add %po 1)))
+              ((%k %raw) (prim bytes_slice %b (prim add %po 5) %l))
+              ((%bk %bv) (prim bytes_at %b (prim add %po 1)))
+              (%y
+                (if (prim eq %sub 2)
+                  (then (%s (call @tp_esc %raw)) (results (prim bytes_concat (prim str_as_bytes "const str ") %s)))
+                  (else
+                    (%z
+                      (if (prim eq %sub 3)
+                        (then (%h (call @tp_hex %raw)) (results (prim bytes_concat (prim str_as_bytes "const bytes #x\"") %h #x"22")))
+                        (else
+                          (%lo (call @tp_u32 %b (prim add %po 1)))
+                          (%hi (call @tp_u32 %b (prim add %po 5)))
+                          (%d (call @tp_num (prim bitor %lo (prim shl %hi 32))))
+                          (%i (prim bytes_concat (prim str_as_bytes "const i64 ") %d))
+                          (%o (prim str_as_bytes (select (prim eq %bv 0) "const bool false" "const bool true")))
+                          (results (select (prim eq %sub 0) %i %o)))))
+                    (results %z))))
+              (results %y))))
+        (results %x))
+      (else
+        (%x
+          (if (prim or (prim eq %kind 6) (prim eq %kind 12))
+            (then
+              (%call (prim eq %kind 6))
+              ((%k %key) (prim bytes_slice %b %po 32))
+              (%tg (call @tp_target %f %ix %n %cells %key))
+              (%at (prim add %po 32))
+              (%as (call @tp_fmt_tys %b %at))
+              (%oo (call @tp_skip_tys %b %at))
+              ((%os %eo)
+                (if %call
+                  (then
+                    (%o1 (call @tp_fmt_tys %b %oo))
+                    (%e1 (call @tp_skip_tys %b %oo))
+                    (results (prim bytes_concat (prim str_as_bytes " -> ") %o1) %e1))
+                  (else (results #x"" %oo))))
+              (%el (call @tp_u32 %b %eo))
+              (%ef (call @tp_fmt_eff %el))
+              (%hd (prim str_as_bytes (select %call "call " "spawn ")))
+              (results (prim bytes_concat %hd %tg #x"20" %ef #x"20" %as %os %a)))
+            (else
+              (%y
+                (if (prim or (prim eq %kind 2) (prim eq %kind 9))
+                  (then
+                    (%l (call @tp_u32 %b %po))
+                    ((%k %id) (prim bytes_slice %b (prim add %po 4) %l))
+                    ((%fk %nm %o %rw) (call @tp_contract %id))
+                    (%pm (call @tp_u16 %b (prim add (prim add %po 4) %l)))
+                    (%ps (call @tp_num %pm))
+                    (%per (prim eq %kind 9))
+                    (%hd (prim str_as_bytes (select %per "periph " "bedrock ")))
+                    (results (prim bytes_concat %hd %nm (select %per (prim bytes_concat #x"20" %ps) #x"") %a)))
+                  (else
+                    (%z
+                      (if (prim eq %kind 13)
+                        (then
+                          (%nw (select (prim or (prim eq %sub 8) (prim eq %sub 9)) 2 (select (prim or (prim eq %sub 7) (prim eq %sub 10)) 1 0)))
+                          ((%q %ty) (call @tp_fmt_ty %b (prim add (prim add %po 1) (prim shl %nw 1)) 1))
+                          (%w (call @tp_word (prim add 160 %sub)))
+                          (%s0 (call @tp_u16 %b (prim add %po 1)))
+                          (%s1 (call @tp_u16 %b (prim add %po 3)))
+                          (%n0 (call @tp_num %s0))
+                          (%n1 (call @tp_num %s1))
+                          (%st (prim bytes_concat (select (prim lt 0 %nw) (prim bytes_concat #x"20" %n0) #x"") (select (prim lt 1 %nw) (prim bytes_concat #x"20" %n1) #x"")))
+                          (results (prim bytes_concat (prim str_as_bytes "typed ") %w #x"20" %ty %st %a)))
+                        (else
+                          (%v
+                            (if (prim eq %kind 7)
+                              (then
+                                ((%q %ty) (call @tp_fmt_ty %b %po 1))
+                                (%tg (call @tp_u16 %b %q))
+                                (%ts (call @tp_num %tg))
+                                (results (prim bytes_concat (prim str_as_bytes "inject ") %ty #x"20" %ts %a)))
+                              (else (results (prim bytes_concat (prim str_as_bytes "seq") %a)))))
+                          (results %v))))
+                    (results %z))))
+              (results %y))))
+        (results %x))))
+  (results (prim bytes_concat #x"28" %body #x"29")))

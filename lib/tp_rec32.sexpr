@@ -1,0 +1,10 @@
+; SPDX-FileCopyrightText: Copyright (c) 2026 Creative Artistic Technology (CAT) Camp, Lee Preimesberger
+; SPDX-License-Identifier: MIT
+; A 32-byte record of eight little-endian u32 fields.
+(program [] ((%a i64) (%b i64) (%c i64) (%d i64) (%e i64) (%f i64) (%g i64) (%h i64)) -> (bytes)
+  (%m (const i64 4294967295))
+  (%x0 (call @tp_w64 (prim bitor (prim bitand %a %m) (prim shl %b 32))))
+  (%x1 (call @tp_w64 (prim bitor (prim bitand %c %m) (prim shl %d 32))))
+  (%x2 (call @tp_w64 (prim bitor (prim bitand %e %m) (prim shl %f 32))))
+  (%x3 (call @tp_w64 (prim bitor (prim bitand %g %m) (prim shl %h 32))))
+  (results (prim bytes_concat %x0 %x1 %x2 %x3)))

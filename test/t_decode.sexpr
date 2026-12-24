@@ -1,0 +1,31 @@
+; SPDX-FileCopyrightText: Copyright (c) 2026 Creative Artistic Technology (CAT) Camp, Lee Preimesberger
+; SPDX-License-Identifier: MIT
+; Test driver: decodes every object of a bundle and writes, per object, a 32-byte header (ok, code, error offset,
+; regions, nodes, 0, effects u64) and the three tables to the file %dst.
+(program [io fs] ((%root (cap fs_root)) (%out (cap stdout)) (%path str) (%dst str)) -> ((cap fs_root) (cap stdout))
+  ((%r1 %rok %f %re) (call @tp_read_file %root (prim str_as_bytes %path)))
+  ((%ok %code %off %tab) (call @tp_sections %f))
+  (%ix (call @tp_u32 %tab 8))
+  (%ob (call @tp_u32 %tab 16))
+  (%cnt (call @tp_u32 %f %ix))
+  ((%r2 %op) (bedrock fs_open %r1 (prim str_as_bytes %dst) 14))
+  (%wrote
+    (match %op
+      (arm 0 (%h)
+        ((%i9 %h9 %n9)
+          (theta ((%i i64 0) (%hh (cap file) %h) (%n i64 0))
+            (%row (prim add (prim add %ix 4) (prim mul %i 44)))
+            (%o (call @tp_u64 %f (prim add %row 32)))
+            (%l (call @tp_u32 %f (prim add %row 40)))
+            ((%sk %obj) (prim bytes_slice %f (prim add %ob %o) %l))
+            ((%dok %dc %de %eff %nr %nn %rt %nt %ot) (call @tp_decode %obj))
+            (%hd (call @tp_rec32 (select %dok 1 0) %dc %de %nr %nn 0 %eff (prim shr_u %eff 32)))
+            (%all (prim bytes_concat %hd %rt %nt %ot))
+            ((%h2 %wk %wn) (bedrock fs_write %hh %all))
+            (%i2 (prim add %i 1))
+            (results (prim lt %i2 %cnt) %i2 %h2 (prim add %n %wn))))
+        ((%ck %ce) (bedrock fs_close/2 %h9))
+        (results %n9))
+      (arm 1 (%e) (results (prim sub 0 %e)))))
+  (%o2 (bedrock stdout_write %out (prim str_concat "wrote " (prim i64_to_str %wrote))))
+  (results %r2 %o2))

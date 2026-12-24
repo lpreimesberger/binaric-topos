@@ -1,0 +1,17 @@
+; SPDX-FileCopyrightText: Copyright (c) 2026 Creative Artistic Technology (CAT) Camp, Lee Preimesberger
+; SPDX-License-Identifier: MIT
+; Appends %s at %p, doubling the buffer when it is full: (buffer, new end).
+(program [] ((%b buf) (%p i64) (%s bytes)) -> (buf i64)
+  ((%b1 %cap) (prim buf_len %b))
+  (%end (prim add %p (prim bytes_len %s)))
+  (%b2
+    (if (prim lt %cap %end)
+      (then
+        (%old (prim buf_freeze %b1))
+        (%z (call @tp_zeros (prim add %end %cap)))
+        (%zf (prim buf_freeze %z))
+        (%n (prim buf_of_bytes (prim bytes_concat %old %zf)))
+        (results %n))
+      (else (results %b1))))
+  ((%b3 %k) (prim buf_write %b2 %p %s))
+  (results %b3 %end))

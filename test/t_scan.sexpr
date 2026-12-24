@@ -1,0 +1,22 @@
+; SPDX-FileCopyrightText: Copyright (c) 2026 Creative Artistic Technology (CAT) Camp, Lee Preimesberger
+; SPDX-License-Identifier: MIT
+; Test driver: writes the four tables of @tp_scan for bundle %path to %dst, each after its u32 length.
+(program [io fs] ((%root (cap fs_root)) (%out (cap stdout)) (%path str) (%dst str)) -> ((cap fs_root) (cap stdout))
+  ((%r1 %rok %f %re) (call @tp_read_file %root (prim str_as_bytes %path)))
+  ((%sok %sc %so %sec) (call @tp_sections %f))
+  ((%ok %code %off %n %cells) (call @tp_cells %f %sec))
+  ((%a %b %c %d) (call @tp_scan %f %sec %n %cells))
+  (%la (call @tp_w32 (prim bytes_len %a)))
+  (%lb (call @tp_w32 (prim bytes_len %b)))
+  (%lc (call @tp_w32 (prim bytes_len %c)))
+  (%ld (call @tp_w32 (prim bytes_len %d)))
+  ((%r2 %op) (bedrock fs_open %r1 (prim str_as_bytes %dst) 14))
+  (%wrote
+    (match %op
+      (arm 0 (%h)
+        ((%hh %wk %wn) (bedrock fs_write %h (prim bytes_concat %la %a %lb %b %lc %c %ld %d)))
+        ((%ck %ce) (bedrock fs_close/2 %hh))
+        (results %wn))
+      (arm 1 (%e) (results (prim sub 0 %e)))))
+  (%o2 (bedrock stdout_write %out (prim i64_to_str %wrote)))
+  (results %r2 %o2))

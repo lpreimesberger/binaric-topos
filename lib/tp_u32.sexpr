@@ -1,0 +1,11 @@
+; SPDX-FileCopyrightText: Copyright (c) 2026 Creative Artistic Technology (CAT) Camp, Lee Preimesberger
+; SPDX-License-Identifier: MIT
+; Little-endian u32 at %o, or -1 when out of range.
+(program [] ((%b bytes) (%o i64)) -> (i64)
+  ((%k0 %b0) (prim bytes_at %b %o))
+  ((%k1 %b1) (prim bytes_at %b (prim add %o 1)))
+  ((%k2 %b2) (prim bytes_at %b (prim add %o 2)))
+  ((%k3 %b3) (prim bytes_at %b (prim add %o 3)))
+  (%lo (prim bitor %b0 (prim shl %b1 8)))
+  (%hi (prim bitor (prim shl %b2 16) (prim shl %b3 24)))
+  (results (select (prim and %k0 %k3) (prim bitor %lo %hi) -1)))

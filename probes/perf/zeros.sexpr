@@ -1,0 +1,7 @@
+(program [] ((%n i64)) -> (bytes)
+  ((%z)
+    (theta ((%z bytes #x"00000000000000000000000000000000"))
+      (%z2 (prim bytes_concat %z %z))
+      (results (prim lt (prim bytes_len %z2) %n) %z2)))
+  ((%ok %s) (prim bytes_slice %z 0 %n))
+  (results %s))

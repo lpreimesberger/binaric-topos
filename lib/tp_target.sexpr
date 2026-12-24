@@ -1,0 +1,12 @@
+; SPDX-FileCopyrightText: Copyright (c) 2026 Creative Artistic Technology (CAT) Camp, Lee Preimesberger
+; SPDX-License-Identifier: MIT
+; How a call target prints: @name if the bundle names it safely, else # and the full hash.
+(program [] ((%f bytes) (%ix i64) (%n i64) (%cells bytes) (%key bytes)) -> (bytes)
+  (%id (call @tp_find_cell %f %ix %n %key 0))
+  (%row (prim shl %id 5))
+  (%no (call @tp_u32 %cells (prim add %row 12)))
+  (%nl (call @tp_u32 %cells (prim add %row 16)))
+  ((%k %nm) (prim bytes_slice %f %no %nl))
+  (%safe (call @tp_safe %nm false))
+  (%hx (call @tp_hex %key))
+  (results (select (prim and %k (prim and (prim lt 0 %no) %safe)) (prim bytes_concat #x"40" %nm) (prim bytes_concat #x"23" %hx))))

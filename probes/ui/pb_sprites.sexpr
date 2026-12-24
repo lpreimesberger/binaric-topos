@@ -1,0 +1,13 @@
+; pb_sprites: magic+CLEAR then n DRAW_IMAGE hex sprites on a 75-wide staggered grid
+(program [] ((%n i64) (%id i64) (%cl i64)) -> (bool bytes)
+  ((%b0 %c0) (call @cu_frame_begin 65535 %cl))
+  ((%bf %cf %if) (theta ((%b buf %b0) (%c i64 %c0) (%i i64 0))
+    ((%o1 %row) (prim div_u %i 75))
+    (%col (prim sub %i (prim mul %row 75)))
+    (%x (prim add (prim mul %col 17) (prim mul (prim bitand %row 1) 8)))
+    (%y (prim mul %row 15))
+    ((%b2 %c2) (call @pb_blit %b %c %x %y 16 18 %id))
+    (%i2 (prim add %i 1))
+    (results (prim lt %i2 %n) %b2 %c2 %i2)))
+  ((%k %f) (call @cu_frame_end %bf %cf))
+  (results %k %f))

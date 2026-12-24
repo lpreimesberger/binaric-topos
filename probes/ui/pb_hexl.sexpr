@@ -1,0 +1,6 @@
+; pb_hexl: filled hexagon centred at cx,cy: three thick butt-capped LINEs. a = half length; (dx,dy) = a*(cos30, sin30); s = side
+(program [] ((%b buf) (%c i64) (%cx i64) (%cy i64) (%a i64) (%dx i64) (%dy i64) (%s i64) (%rgba i64)) -> (buf i64)
+  ((%b1 %c1) (call @cu_line %b %c %cx (prim sub %cy %a) %cx (prim add %cy %a) %s %rgba))
+  ((%b2 %c2) (call @cu_line %b1 %c1 (prim sub %cx %dx) (prim sub %cy %dy) (prim add %cx %dx) (prim add %cy %dy) %s %rgba))
+  ((%b3 %c3) (call @cu_line %b2 %c2 (prim sub %cx %dx) (prim add %cy %dy) (prim add %cx %dx) (prim sub %cy %dy) %s %rgba))
+  (results %b3 %c3))

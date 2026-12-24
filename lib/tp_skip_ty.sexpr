@@ -1,0 +1,45 @@
+; SPDX-FileCopyrightText: Copyright (c) 2026 Creative Artistic Technology (CAT) Camp, Lee Preimesberger
+; SPDX-License-Identifier: MIT
+; Skips %rem encoded types at %p: (next offset or -1, true if any holds a cap or buf).
+; The stack alternates: even levels count types left in a list, odd levels count a sum's variants left.
+(program [] ((%b bytes) (%p i64) (%rem i64)) -> (i64 bool)
+  (%len (prim bytes_len %b))
+  ((%sk %s0) (prim buf_new 520 0))
+  ((%p9 %lin9 %sp9 %cur9 %s9)
+    (theta ((%q i64 %p) (%lin bool false) (%sp i64 0) (%cur i64 %rem) (%s buf %s0))
+      (%dry (prim eq %cur 0))
+      (%odd (prim eq (prim bitand %sp 1) 1))
+      ((%tk %t) (prim bytes_at %b %q))
+      (%sum (prim and (prim not %odd) (prim eq %t 5)))
+      (%push (prim and (prim not %dry) (prim or %odd %sum)))
+      ((%q2 %lin2 %sp2 %cur2 %s2)
+        (if %dry
+          (then
+            (%up (prim sub %sp 1))
+            ((%s1 %rk %w) (prim buf_read %s (prim mul %up 4) 4))
+            (%c (call @tp_u32 %w 0))
+            (results %q %lin %up (select %rk %c 0) %s1))
+          (else
+            ((%qa %la %pa %ca %sa)
+              (if %push
+                (then
+                  (%n (call @tp_u32 %b (select %odd %q (prim add %q 1))))
+                  (%s1 (call @tp_put32 %s (prim mul %sp 4) (prim sub %cur 1)))
+                  (%bad (prim or (prim lt %n 0) (prim lt 127 %sp)))
+                  (results (select %bad -1 (prim add %q (select %odd 4 5))) %lin (prim add %sp 1) %n %s1))
+                (else
+                  (%buf (prim eq %t 7))
+                  (%cap (prim eq %t 3))
+                  (%fam (prim eq %t 6))
+                  (%chan (prim eq %t 8))
+                  (%plain (prim or (prim lt %t 3) (prim or (prim eq %t 4) %buf)))
+                  (%step (select %plain 1 (select (prim or %cap %chan) 2 (select %fam 4 0))))
+                  (%good (prim and %tk (prim lt 0 %step)))
+                  (%l2 (prim or (prim or %buf %cap) (prim or %fam %chan)))
+                  (results (select %good (prim add %q %step) -1) (prim or %lin %l2) %sp
+                    (select %chan %cur (prim sub %cur 1)) %s))))
+            (results %qa %la %pa %ca %sa))))
+      (%end (prim or (prim lt %q2 0) (prim lt %sp2 0)))
+      (results (prim not %end) %q2 %lin2 %sp2 %cur2 %s2)))
+  (%gone (prim buf_freeze %s9))
+  (results (select (prim lt %len %p9) -1 %p9) %lin9))

@@ -1,0 +1,13 @@
+; SPDX-FileCopyrightText: Copyright (c) 2026 Creative Artistic Technology (CAT) Camp, Lee Preimesberger
+; SPDX-License-Identifier: MIT
+; Word %i of @tp_words without its padding.
+(program [] ((%i i64)) -> (bytes)
+  (%t (call @tp_words))
+  ((%k %w) (prim bytes_slice %t (prim mul %i 20) 20))
+  (%n9
+    (theta ((%n i64 20))
+      ((%kk %c) (prim bytes_at %w (prim sub %n 1)))
+      (%sp (prim and %kk (prim eq %c 32)))
+      (results %sp (select %sp (prim sub %n 1) %n))))
+  ((%k2 %r) (prim bytes_slice %w 0 %n9))
+  (results %r))

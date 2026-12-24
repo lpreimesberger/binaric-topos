@@ -1,0 +1,32 @@
+; SPDX-FileCopyrightText: Copyright (c) 2026 Creative Artistic Technology (CAT) Camp, Lee Preimesberger
+; SPDX-License-Identifier: MIT
+; Finds each cell's object in the DEBUG_NAMES JSON at %p, %l bytes: per cell, offset and length u32 (0 if none).
+(program [] ((%f bytes) (%p i64) (%l i64) (%ix i64) (%n i64)) -> (bytes)
+  (%t0 (call @tp_zeros (prim shl %n 3)))
+  (%end (prim add %p %l))
+  ((%i9 %d9 %q9 %ks9 %vs9 %t9)
+    (theta ((%i i64 %p) (%d i64 0) (%q bool false) (%ks i64 0) (%vs i64 0) (%t buf %t0))
+      ((%k %c) (prim bytes_at %f %i))
+      (%esc (prim and %q (prim eq %c 92)))
+      (%qt (prim eq %c 34))
+      (%out (prim not %q))
+      (%op (prim and %out (prim eq %c 123)))
+      (%cl (prim and %out (prim eq %c 125)))
+      (%ks2 (select (prim and (prim and %qt %out) (prim eq %d 1)) (prim add %i 1) %ks))
+      (%vs2 (select (prim and %op (prim eq %d 1)) %i %vs))
+      (%t2
+        (if (prim and %cl (prim eq %d 2))
+          (then
+            ((%hk %key) (call @tp_unhex %f %ks))
+            (%id (call @tp_find_cell %f %ix %n %key 0))
+            (%len (prim sub (prim add %i 1) %vs))
+            (%w (call @tp_w64 (prim bitor %vs (prim shl %len 32))))
+            ((%t1 %wk) (prim buf_write %t (select (prim and %hk (prim lt -1 %id)) (prim shl %id 3) -1) %w))
+            (results %t1))
+          (else (results %t))))
+      (%i2 (prim add %i (select %esc 2 1)))
+      (results (prim lt %i2 %end) %i2 (prim add %d (select %op 1 (select %cl -1 0)))
+        (select %qt (prim not %q) %q) %ks2 %vs2 %t2)))
+  (%all (prim buf_freeze %t9))
+  ((%sk %r) (prim bytes_slice %all 0 (prim shl %n 3)))
+  (results %r))

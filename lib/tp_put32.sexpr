@@ -1,0 +1,7 @@
+; SPDX-FileCopyrightText: Copyright (c) 2026 Creative Artistic Technology (CAT) Camp, Lee Preimesberger
+; SPDX-License-Identifier: MIT
+; Stores %v as a little-endian u32 at byte %o. Out of range is ignored.
+(program [] ((%b buf) (%o i64) (%v i64)) -> (buf)
+  (%w (call @tp_w32 %v))
+  ((%b2 %k) (prim buf_write %b %o %w))
+  (results %b2))

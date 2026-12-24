@@ -1,0 +1,63 @@
+; SPDX-FileCopyrightText: Copyright (c) 2026 Creative Artistic Technology (CAT) Camp, Lee Preimesberger
+; SPDX-License-Identifier: MIT
+; Prints %rem encoded types at %p, space separated: (next offset, text). Expects types tp_decode accepted.
+; Stack kinds: 0 type list, 1 sum variants, 2 the message of a typed channel.
+(program [] ((%b bytes) (%p i64) (%rem i64)) -> (i64 bytes)
+  ((%sk %s0) (prim buf_new 1056 0))
+  ((%p9 %cur9 %kd9 %sp9 %sep9 %t9 %s9)
+    (theta ((%q i64 %p) (%cur i64 %rem) (%kd i64 0) (%sp i64 0) (%sep bool false) (%t bytes #x"") (%s buf %s0))
+      (%gap (select %sep #x"20" #x""))
+      ((%q2 %cur2 %kd2 %sp2 %sep2 %t2 %s2)
+        (if (prim eq %cur 0)
+          (then
+            (%up (prim sub %sp 1))
+            ((%s1 %rk %w) (prim buf_read %s (prim shl %up 3) 8))
+            (%c (call @tp_u32 %w 0))
+            (%k (call @tp_u32 %w 4))
+            (%close (select (prim lt %up 0) #x"" (select (prim eq %kd 2) #x"2929" #x"29")))
+            (results %q %c %k %up true (prim bytes_concat %t %close) %s1))
+          (else
+            ((%bk %tag) (prim bytes_at %b %q))
+            (%var (prim eq %kd 1))
+            (%sum (prim and (prim not %var) (prim eq %tag 5)))
+            (%chn (prim and (prim not %var) (prim eq %tag 8)))
+            ((%q3 %cur3 %kd3 %sp3 %sep3 %x %s3)
+              (if (prim or %var (prim or %sum %chn))
+                (then
+                  (%w (call @tp_w64 (prim bitor (prim sub %cur 1) (prim shl %kd 32))))
+                  ((%s1 %wk) (prim buf_write %s (prim shl %sp 3) %w))
+                  (%n (call @tp_u32 %b (select %var %q (prim add %q 1))))
+                  ((%fk %fam) (prim bytes_at %b (prim add %q 1)))
+                  (%cx (prim str_as_bytes (select (prim eq %fam 13) "(cap (tx_t" "(cap (rx_t")))
+                  (%o (select %var #x"28" (select %sum (prim str_as_bytes "(sum") %cx)))
+                  (results (prim add %q (select %var 4 (select %sum 5 2))) (select %chn 1 %n)
+                    (select %var 0 (select %sum 1 2)) (prim add %sp 1) (prim not %var) %o %s1))
+                (else
+                  ((%y %st)
+                    (if (prim or (prim eq %tag 3) (prim eq %tag 6))
+                      (then
+                        ((%fk %fam) (prim bytes_at %b (prim add %q 1)))
+                        (%ix (call @tp_u16 %b (prim add %q 2)))
+                        (%simple (prim eq %tag 3))
+                        (%key (prim eq %fam 1))
+                        (%tx (prim eq %fam 11))
+                        (%rx (prim eq %fam 12))
+                        (%i1 (select %key (prim add 128 (prim bitand %ix 15))
+                          (select (prim or %tx %rx) (prim add 64 (prim bitand %ix 63)) (prim add 144 (prim bitand %fam 15)))))
+                        (%wd (call @tp_word (select %simple (prim add 64 (prim bitand %fam 63)) %i1)))
+                        (%num (call @tp_num %ix))
+                        (%plain (prim bytes_concat %wd #x"3a" %num))
+                        (%pre (select %key (prim bytes_concat (prim str_as_bytes "key:") %wd)
+                          (select %tx (prim bytes_concat (prim str_as_bytes "tx:") %wd)
+                            (select %rx (prim bytes_concat (prim str_as_bytes "rx:") %wd) %plain))))
+                        (%in (select %simple %wd %pre))
+                        (results (prim bytes_concat (prim str_as_bytes "(cap ") %in #x"29") (select %simple 2 4)))
+                      (else
+                        (%n (select (prim eq %tag 0) "i64" (select (prim eq %tag 1) "bool"
+                          (select (prim eq %tag 2) "str" (select (prim eq %tag 4) "bytes" "buf")))))
+                        (results (prim str_as_bytes %n) 1))))
+                  (results (prim add %q %st) (prim sub %cur 1) %kd %sp true %y %s))))
+            (results %q3 %cur3 %kd3 %sp3 %sep3 (prim bytes_concat %t %gap %x) %s3))))
+      (results (prim not (prim lt %sp2 0)) %q2 %cur2 %kd2 %sp2 %sep2 %t2 %s2)))
+  (%gone (prim buf_freeze %s9))
+  (results %p9 %t9))

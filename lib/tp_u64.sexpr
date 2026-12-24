@@ -1,0 +1,8 @@
+; SPDX-FileCopyrightText: Copyright (c) 2026 Creative Artistic Technology (CAT) Camp, Lee Preimesberger
+; SPDX-License-Identifier: MIT
+; Little-endian u64 at %o. Negative when out of range or above i64::MAX: no valid offset or length is.
+(program [] ((%b bytes) (%o i64)) -> (i64)
+  (%lo (call @tp_u32 %b %o))
+  (%hi (call @tp_u32 %b (prim add %o 4)))
+  (%bad (prim or (prim lt %lo 0) (prim lt %hi 0)))
+  (results (select %bad -1 (prim bitor %lo (prim shl %hi 32)))))
