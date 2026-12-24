@@ -1,0 +1,21 @@
+; SPDX-FileCopyrightText: Copyright (c) 2026 Creative Artistic Technology (CAT) Camp, Lee Preimesberger
+; SPDX-License-Identifier: MIT
+; Names every unnamed cell cell-<16 hash digits>, so that calls to it can be written by name: (bundle with the new names
+; appended, cell table pointing at them).
+(program [] ((%f bytes) (%n i64) (%cells bytes)) -> (bytes bytes)
+  (%fl (prim bytes_len %f))
+  (%t0 (prim buf_of_bytes %cells))
+  ((%i9 %a9 %t9)
+    (theta ((%i i64 0) (%a bytes #x"") (%t buf %t0))
+      (%row (prim shl %i 5))
+      (%no (call @tp_u32 %cells (prim add %row 12)))
+      (%ho (call @tp_u32 %cells %row))
+      ((%k %h) (prim bytes_slice %f %ho 8))
+      (%x (call @tp_hex %h))
+      (%new (prim eq %no 0))
+      (%t1 (call @tp_put32 %t (select %new (prim add %row 12) -4) (prim add %fl (prim bytes_len %a))))
+      (%t2 (call @tp_put32 %t1 (select %new (prim add %row 16) -4) 21))
+      (%i2 (prim add %i 1))
+      (results (prim lt %i2 %n) %i2 (select %new (prim bytes_concat %a (prim str_as_bytes "cell-") %x) %a) %t2)))
+  (%tb (prim buf_freeze %t9))
+  (results (prim bytes_concat %f %a9) %tb))

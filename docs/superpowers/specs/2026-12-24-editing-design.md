@@ -25,7 +25,7 @@ Tested on 2026-12-24 with compiler commit 36a7eec.
 | Unpacking and rebuilding without edits gave the same bundle ID for 47 of 48 local bundles, in about 0.3 s for 47 cells | Rebuild everything on every save |
 | The one failure calls cells that have no name | Give unnamed cells a temporary name |
 | `project export-sexpr` writes calls as `#hash`. Editing `pad2` then "succeeded", but its 15 direct and indirect callers kept the old version | Write calls as `@name`. With names, all 15 changed too |
-| A failed `project import-dir` left the store's names unchanged | A bad edit cannot damage the last good build |
+| `project import-dir` binds each file as it goes, so a failure can leave some names already changed | Build in a fresh store every time |
 | One broken cell is reported as 16 errors, 15 of them "pending import" | Show only the errors that are not "pending import" |
 | Changing a cell's inputs is reported at each direct caller, as a type mismatch | Show the error on those callers |
 | The compiler accepts an edited package cell without comment | We must enforce the lock |
@@ -95,7 +95,7 @@ The helper never runs the edited program.
 ## 7. Order and tests
 
 1. **Unpack.** Every local bundle must rebuild to its original bundle ID, including the one with unnamed cells.
-   This has not been shown yet with our own printer's variable names. If it fails, we stop and rethink.
+   Done 2026-12-24: all 48 do, every name you wrote is kept, and editing one cell changes exactly it and its callers.
 2. **Helper.** For each kind of mistake: broken syntax, wrong type, changed inputs, deleted file, edited package cell,
    changed root. Each must be refused with the right cell named and `current.bnr` unchanged. Edit one cell and compare
    the changed cells with the callers found by the independent Python decoder.

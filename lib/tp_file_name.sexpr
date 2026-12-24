@@ -1,0 +1,19 @@
+; SPDX-FileCopyrightText: Copyright (c) 2026 Creative Artistic Technology (CAT) Camp, Lee Preimesberger
+; SPDX-License-Identifier: MIT
+; The file name, without extension, the compiler uses for cell name %s: letters, digits, _ - . as they are, else %xx.
+(program [] ((%s bytes)) -> (bytes)
+  (%n (prim bytes_len %s))
+  ((%i9 %o9)
+    (theta ((%i i64 0) (%o bytes #x""))
+      ((%k %c) (prim bytes_at %s %i))
+      (%lower (prim bitor %c 32))
+      (%let (prim and (prim lt 96 %lower) (prim lt %lower 123)))
+      (%dig (prim and (prim lt 47 %c) (prim lt %c 58)))
+      (%pun (prim or (prim eq %c 95) (prim or (prim eq %c 45) (prim eq %c 46))))
+      (%b (prim bytes_of_u8 %c))
+      (%x (call @tp_hex %b))
+      (%ok (prim and (prim lt %c 128) (prim or %let (prim or %dig %pun))))
+      (%e (select %ok %b (prim bytes_concat #x"25" %x)))
+      (%i2 (prim add %i 1))
+      (results (prim lt %i2 %n) %i2 (select %k (prim bytes_concat %o %e) %o))))
+  (results %o9))

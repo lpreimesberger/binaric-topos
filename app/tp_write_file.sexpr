@@ -1,0 +1,13 @@
+; SPDX-FileCopyrightText: Copyright (c) 2026 Creative Artistic Technology (CAT) Camp, Lee Preimesberger
+; SPDX-License-Identifier: MIT
+; Writes a whole file, replacing it: (root, ok).
+(program [fs] ((%root (cap fs_root)) (%path bytes) (%data bytes)) -> ((cap fs_root) bool)
+  ((%r2 %op) (bedrock fs_open %root %path 14))
+  (%ok
+    (match %op
+      (arm 0 (%h)
+        ((%h1 %wk %wn) (bedrock fs_write %h %data))
+        ((%ck %ce) (bedrock fs_close/2 %h1))
+        (results (prim and (prim and %wk %ck) (prim eq %wn (prim bytes_len %data)))))
+      (arm 1 (%e) (results false))))
+  (results %r2 %ok))
