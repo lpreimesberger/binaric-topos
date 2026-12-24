@@ -13,16 +13,16 @@
   (%z5 (call @tp_ss %z4 5 -1))
   ((%r1 %lok %blob0 %items0) (call @tp_list_dir %r0 #x""))
   (%st0 (call @tp_ss %z5 16 (select %lok 0 91)))
-  ((%wf %rf %x0 %x1 %x2 %x3 %x4 %x5 %x6 %x7 %x8 %x9 %xa %xb %xc %xd %xe %xf %xg %xh %xi %xj %xk %xl)
+  ((%wf %rf %x0 %x1 %x2 %x3 %x4 %x5 %x6 %x7 %x8 %x9 %xa %xb %xc %xd %xe %xf %xg %xh %xi %xj %xk %xl %xm)
     (theta ((%w (cap window) %w2) (%r (cap fs_root) %r1) (%first bool true) (%st bytes %st0) (%path bytes #x"")
             (%blob bytes %blob0) (%items bytes %items0) (%f bytes #x"") (%ix i64 0) (%n i64 0) (%cells bytes #x"")
             (%ce bytes #x"") (%ca bytes #x"") (%us bytes #x"") (%order bytes #x"") (%view bytes #x"") (%query bytes #x"")
-            (%text bytes #x"") (%lines bytes #x"") (%rows bytes #x"") (%hist bytes #x"") (%fname bytes #x"") (%pk bytes #x"") (%hood bytes #x""))
+            (%text bytes #x"") (%lines bytes #x"") (%rows bytes #x"") (%hist bytes #x"") (%fname bytes #x"") (%pk bytes #x"") (%hood bytes #x"") (%map bytes #x""))
       ((%wa %kind %ea %eb %ec %es) (bedrock ui_poll_event %w (select %first 0 -1)))
       (%et (prim str_as_bytes %es))
       (%np (prim shr_u (prim bytes_len %items) 4))
       ((%s1 %cmd %arg) (call @tp_update %st %kind %ea %eb %ec %et %np (prim shr_u (prim bytes_len %view) 2)
-        (prim shr_u (prim bytes_len %rows) 3) (prim shr_u (prim bytes_len %lines) 2) %hood))
+        (prim shr_u (prim bytes_len %rows) 3) (prim shr_u (prim bytes_len %lines) 2) %hood %map))
       ; Open a folder or a file.
       ((%r2 %new %s2 %path2 %blob2 %items2 %f2 %ix2 %n2 %cells2 %ce2 %ca2 %us2 %order2 %fname2 %pk2)
         (if (prim eq %cmd 2)
@@ -107,7 +107,7 @@
       (%hc2 (prim shr_u (prim bytes_len %hist2) 2))
       (%hp2 (select %push (prim sub %hc2 1) (select %mok %hp1 %hp)))
       (%show (prim or %push %mok))
-      ((%s4 %text2 %lines2 %rows2)
+      ((%s4b %text2 %lines2 %rows2)
         (if %show
           (then
             (%id (select %push %want %hv))
@@ -118,6 +118,32 @@
             (%e (call @tp_ss %d 14 %hp2)) (%g0 (call @tp_ss %e 15 %hc2)) (%g (call @tp_ss %g0 19 0))
             (results %g %tx %li %ro))
           (else (results %s3 %text %lines %rows))))
+      ; Lay the map out the first time it shows, and keep the open cell in view.
+      (%sn1 (call @tp_ss %s4b 22 0)) (%sn2 (call @tp_ss %sn1 23 0)) (%sn3 (call @tp_ss %sn2 26 -1))
+      (%s4c (select %new %sn3 %s4b))
+      (%map1 (select %new #x"" %map))
+      (%pane (call @tp_sg %s4c 17))
+      ((%s4 %map2)
+        (if (prim eq %pane 2)
+          (then
+            (%mm
+              (if (prim eq (prim bytes_len %map1) 0)
+                (then (%z (call @tp_map %f2 %cells2 %n2 %ce2 %ca2 %order2)) (results %z))
+                (else (results %map1))))
+            (%zk (call @tp_sg %s4c 22))
+            (%mw (call @tp_u32 %mm 8)) (%mh (call @tp_u32 %mm 12))
+            (%id (call @tp_sg %s4c 5))
+            (%sz
+              (if (prim eq %zk 0)
+                (then (%z (call @tp_cam_fit %s4c 0 0 %mw %mh)) (results %z))
+                (else
+                  (%z
+                    (if %show
+                      (then (%y (call @tp_map_focus %s4c %mm %id)) (results %y))
+                      (else (results %s4c))))
+                  (results %z))))
+            (results %sz %mm))
+          (else (results %s4c %map1))))
       ; Lay the graph out again when the cell, the window or the reach changed.
       ((%z1 %k1) (prim bytes_slice %st 4 8)) ((%z2 %k2) (prim bytes_slice %s4 4 8))
       ((%z5 %k3) (prim bytes_slice %st 68 8)) ((%z6 %k4) (prim bytes_slice %s4 68 8))
@@ -130,8 +156,8 @@
       ((%ok %frame)
         (if (prim eq %scr 0)
           (then ((%a %b) (call @tp_draw_picker %s4 %path2 %blob2 %items2)) (results %a %b))
-          (else ((%a %b) (call @tp_draw_viewer %s4 %f2 %n2 %cells2 %ce2 %ca2 %view2 %q1 %text2 %lines2 %rows2 %fname2 %hood2 %pk2)) (results %a %b))))
+          (else ((%a %b) (call @tp_draw_viewer %s4 %f2 %n2 %cells2 %ce2 %ca2 %view2 %q1 %text2 %lines2 %rows2 %fname2 %hood2 %pk2 %map2)) (results %a %b))))
       ((%wb %pok %pe) (bedrock ui_present %wa %frame))
       (results (prim not (prim eq %cmd 1)) %wb %r2 false %s4 %path2 %blob2 %items2 %f2 %ix2 %n2 %cells2 %ce2 %ca2 %us2 %order2 %view2 %q1
-        %text2 %lines2 %rows2 %hist2 %fname2 %pk2 %hood2)))
+        %text2 %lines2 %rows2 %hist2 %fname2 %pk2 %hood2 %map2)))
   (results %wf %rf))

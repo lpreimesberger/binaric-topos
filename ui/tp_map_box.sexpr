@@ -1,0 +1,10 @@
+; SPDX-FileCopyrightText: Copyright (c) 2026 Creative Artistic Technology (CAT) Camp, Lee Preimesberger
+; SPDX-License-Identifier: MIT
+; Group %i on screen: x, y, width, height, and whether any of it is in the pane.
+(program [] ((%map bytes) (%i i64) (%k i64) (%x0 i64) (%y0 i64) (%ix i64) (%bot i64)) -> (i64 i64 i64 i64 bool)
+  (%o (prim add 32 (prim shl %i 5)))
+  (%x (call @tp_u32 %map (prim add %o 16))) (%y (call @tp_u32 %map (prim add %o 20)))
+  (%w (call @tp_u32 %map (prim add %o 24))) (%h (call @tp_u32 %map (prim add %o 28)))
+  (%sx (prim shr_s (prim add (prim mul %x %k) %x0) 16)) (%sy (prim shr_s (prim add (prim mul %y %k) %y0) 16))
+  (%ex (prim shr_s (prim add (prim mul (prim add %x %w) %k) %x0) 16)) (%ey (prim shr_s (prim add (prim mul (prim add %y %h) %k) %y0) 16))
+  (results %sx %sy (prim sub %ex %sx) (prim sub %ey %sy) (prim and (prim and (prim lt %sx %ix) (prim lt 240 %ex)) (prim and (prim lt %sy %bot) (prim lt 84 %ey)))))

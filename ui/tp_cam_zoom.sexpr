@@ -1,0 +1,14 @@
+; SPDX-FileCopyrightText: Copyright (c) 2026 Creative Artistic Technology (CAT) Camp, Lee Preimesberger
+; SPDX-License-Identifier: MIT
+; Zooms by %num / %den, keeping what is at screen point (%px %py) in place.
+(program [] ((%s bytes) (%px i64) (%py i64) (%num i64) (%den i64)) -> (bytes)
+  ((%k %x0 %y0) (call @tp_cam %s))
+  ((%d0 %k1) (prim div_s (prim mul %k %num) %den))
+  (%k2 (call @cu_clamp %k1 1311 131072))
+  (%sx (prim shl %px 16)) (%sy (prim shl %py 16))
+  ((%d1 %dx) (prim div_s (prim mul (prim sub %sx %x0) %k2) %k))
+  ((%d2 %dy) (prim div_s (prim mul (prim sub %sy %y0) %k2) %k))
+  (%s1 (call @tp_ss %s 20 (prim shr_s (prim sub (prim sub %sx %dx) (prim shl 240 16)) 12)))
+  (%s2 (call @tp_ss %s1 21 (prim shr_s (prim sub (prim sub %sy %dy) (prim shl 84 16)) 12)))
+  (%s3 (call @tp_ss %s2 22 %k2))
+  (results %s3))

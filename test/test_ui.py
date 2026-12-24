@@ -14,6 +14,8 @@ def scroll(n): return [{'kind': 'scroll', 'dy_x10': 400 if n > 0 else -400}] * a
 OPEN = [key('ArrowDown'), key('ArrowDown'), key('ArrowDown'), key('Enter')]   # folder sub, bad.bnr, legacy, bhttpd
 AWAY = move(600, 20)
 GRAPH = OPEN + AWAY + typ('g')
+MAP = OPEN + AWAY + typ('m')
+def drag(x, y, dx, dy): return move(x, y) + [{'kind': 'pointer_down', 'x': x, 'y': y}] + move(x + dx // 2, y + dy // 2) + move(x + dx, y + dy) + [{'kind': 'pointer_up', 'x': x + dx, 'y': y + dy}]
 LOG = GRAPH + typ('/log_w') + [key('Enter'), key('Escape')]
 
 S = {
@@ -33,12 +35,24 @@ S = {
     'graph, small window': GRAPH + [{'kind': 'resized', 'w': 800, 'h': 400}], 'graph, wide': LOG + [{'kind': 'resized', 'w': 1280, 'h': 500}],
     'graph after search': GRAPH + typ('/file_e') + [key('Enter'), key('Escape')], 'graph of a package cell': GRAPH + typ('/prims/index') + [key('Enter'), key('Escape')],
     'graph, busy': GRAPH + typ('/handle_plain') + [key('Enter'), key('Escape')],
+    'map': MAP, 'map tab': OPEN + click(400, 65) + AWAY, 'map to graph': MAP + typ('m'), 'map to graph by g': MAP + typ('g'), 'map to source': MAP + click(270, 65) + AWAY,
+    'map, drag': MAP + drag(700, 600, 60, -40) + AWAY, 'map, drag there and back': MAP + drag(700, 600, 60, -40) + drag(700, 560, -60, 40) + AWAY, 'map, drag then fit': MAP + drag(700, 600, 60, -40) + AWAY + typ('0'),
+    'map, tiny drag': MAP + drag(353, 224, 2, 0) + AWAY, 'map, zoom': MAP + typ('++'), 'map, zoom then fit': MAP + typ('++0'), 'map, zoom then escape': MAP + typ('++') + [key('Escape')],
+    'map, wheel in': MAP + move(700, 300) + scroll(-5) + AWAY, 'map, wheel out': MAP + move(700, 300) + scroll(30) + AWAY, 'map, wheel elsewhere': MAP + move(60, 300) + scroll(3) + scroll(-3) + AWAY,
+    'map, click cell': MAP + click(353, 224) + AWAY, 'map, pick in index': MAP + typ('/serve_loop') + [key('Enter')] + [key('Escape')], 'map, click group': MAP + click(640, 415) + AWAY,
+    'map, keys': MAP + [key('ArrowRight'), key('ArrowRight')], 'map, keys to group': MAP + [key('ArrowRight'), key('ArrowRight'), key('ArrowRight'), key('Enter')],
+    'map, small window': MAP + [{'kind': 'resized', 'w': 800, 'h': 400}], 'map, tiny window': MAP + [{'kind': 'resized', 'w': 60, 'h': 40}] + typ('0') + [{'kind': 'scroll', 'dy_x10': -400}],
+    'map, hint is no button': MAP + click(900, 65) + AWAY + typ('m'),
+    'map, open cell again': MAP + click(353, 157 + 30) + AWAY,
     'back to picker': OPEN + typ('o'), 'quit': OPEN + [{'kind': 'close_requested'}],
 }
 SAME = [('open', 'open by click'), ('folder and back', 'picker'), ('link, back', 'link, back button'), ('source link', 'link'), ('link', 'link, back, forward'),
-        ('search', 'search, erase'), ('sideways and back', 'open'), ('scroll both ways', 'open moved'), ('graph', 'graph tab'), ('graph and back', 'open moved'), ('graph, then source tab', 'open moved'),
+        ('search', 'search, erase'), ('sideways and back', 'open'), ('scroll both ways', 'open moved'), ('graph', 'graph tab'), ('map', 'map tab'), ('map to graph', 'graph'), ('map, hint is no button', 'graph'), ('map to graph by g', 'graph'), ('map to source', 'open moved'), ('map', 'map, drag there and back'), ('map', 'map, drag then fit'),
+        ('map', 'map, zoom then fit'), ('map', 'map, zoom then escape'), ('map', 'map, wheel elsewhere'), ('map, tiny drag', 'map, click cell'), ('map, click group', 'map, keys to group'), ('map, open cell again', 'graph'),
+        ('graph and back', 'open moved'), ('graph, then source tab', 'open moved'),
         ('hops back', 'graph, two hops'), ('graph, one hop', 'graph, hop button'), ('graph key, there and back', 'graph'), ('graph click', 'graph, link'), ('graph key, open', 'graph click')]
-DIFFER = [('graph', 'open moved'), ('graph', 'graph key'), ('graph', 'graph click'), ('graph click', 'graph, click second'), ('graph, one hop', 'graph, two hops'), ('graph', 'graph, small window'), ('graph, two hops', 'graph, wide'), ('graph after search', 'graph of a package cell'),
+DIFFER = [('map', 'graph'), ('map', 'open moved'), ('map', 'map, drag'), ('map', 'map, zoom'), ('map', 'map, wheel in'), ('map', 'map, wheel out'), ('map', 'map, click cell'), ('map', 'map, click group'), ('map', 'map, keys'), ('map', 'map, small window'), ('map', 'map, pick in index'),
+          ('graph', 'open moved'), ('graph', 'graph key'), ('graph', 'graph click'), ('graph click', 'graph, click second'), ('graph, one hop', 'graph, two hops'), ('graph', 'graph, small window'), ('graph, two hops', 'graph, wide'), ('graph after search', 'graph of a package cell'),
           ('open moved', 'link, back'), ('picker', 'open'), ('picker', 'bad file'), ('open', 'link'), ('open', 'search'), ('search', 'no match'), ('open', 'scroll index'), ('open', 'sideways'), ('open', 'small window'), ('picker', 'folder'), ('index click', 'open')]
 
 def shot(root, events, png):

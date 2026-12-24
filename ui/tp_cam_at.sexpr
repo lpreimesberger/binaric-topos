@@ -1,0 +1,11 @@
+; SPDX-FileCopyrightText: Copyright (c) 2026 Creative Artistic Technology (CAT) Camp, Lee Preimesberger
+; SPDX-License-Identifier: MIT
+; Points the camera at world point (%wx %wy) with zoom %k (times 65536, kept between 0.02 and 2).
+(program [] ((%s bytes) (%wx i64) (%wy i64) (%k i64)) -> (bytes)
+  (%kk (call @cu_clamp %k 1311 131072))
+  ((%ix %a %b %c %d) (call @tp_geo %s))
+  (%h (call @tp_sg %s 2))
+  (%s1 (call @tp_ss %s 20 (prim sub (prim shl (prim sub %ix 240) 3) (prim shr_s (prim mul %wx %kk) 12))))
+  (%s2 (call @tp_ss %s1 21 (prim sub (prim shl (prim sub %h 114) 3) (prim shr_s (prim mul %wy %kk) 12))))
+  (%s3 (call @tp_ss %s2 22 %kk))
+  (results %s3))

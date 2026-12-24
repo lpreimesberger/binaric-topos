@@ -24,7 +24,7 @@ native file dialogs, drag and drop, the clipboard.
 | Only effects `ui` and `fs` are admitted | Signatures cannot be verified; the UI says "not checked" |
 | No recursion, maps or arrays | Packed tables in `bytes`; explicit stacks in a `buf` |
 | `buf_new` stops at 65,535 bytes | Larger tables start from `buf_of_bytes` of a zero block |
-| 4,096 draw commands and 256 KiB per frame | Draw only visible rows; cache the map in images |
+| 4,096 draw commands and 256 KiB per frame | Draw only visible rows and map cells; stop before the frame is full |
 | Buffers are copied on every write before binaric `1616dda` | Requires a host at or after `1616dda` |
 
 The installed `binaric` and `binaric-ui` are links into a working tree, so test and benchmark
@@ -114,7 +114,7 @@ if trailing outputs are unused.
 | --- | --- | --- |
 | 2 | Picker, index, inspector (Readout, Ports, Regions), history, status bar | New: offset-indexed list, scrollbar, text field, source pane |
 | 3 | Neighborhood, breadcrumb, readout bands and notes | Hexagons are pre-rendered images |
-| 4 | Bundle map | Rendered to a retained image; pan and zoom move the image; re-render when zoom settles |
+| 4 | Bundle map | Drawn directly each frame: measured at 6 to 15 ms for 47 to 151 cells, so no cached image is needed |
 | 5 | Editing | Section 6 |
 
 New widgets take Copper's calling convention so they can move upstream later. Colors, sizes and

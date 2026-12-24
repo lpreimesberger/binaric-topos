@@ -1,0 +1,7 @@
+; SPDX-FileCopyrightText: Copyright (c) 2026 Creative Artistic Technology (CAT) Camp, Lee Preimesberger
+; SPDX-License-Identifier: MIT
+; Whether a link between groups %a and %z is bright: always in a quiet map, else when it touches one of three groups.
+(program [] ((%busy bool) (%a i64) (%z i64) (%p i64) (%q i64) (%r i64)) -> (bool)
+  (%x (prim or (prim eq %a %p) (prim or (prim eq %a %q) (prim eq %a %r))))
+  (%y (prim or (prim eq %z %p) (prim or (prim eq %z %q) (prim eq %z %r))))
+  (results (prim or (prim not %busy) (prim or %x %y))))

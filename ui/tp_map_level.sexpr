@@ -1,0 +1,6 @@
+; SPDX-FileCopyrightText: Copyright (c) 2026 Creative Artistic Technology (CAT) Camp, Lee Preimesberger
+; SPDX-License-Identifier: MIT
+; What the map shows at zoom %k: 0 groups only, 1 a dot per cell, 2 cells with names.
+(program [] ((%k i64)) -> (i64)
+  (%p (prim shr_u (prim mul %k 132) 16))
+  (results (select (prim lt %p 14) 0 (select (prim lt %p 80) 1 2))))

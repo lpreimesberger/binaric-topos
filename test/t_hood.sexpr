@@ -20,7 +20,7 @@
             (%s (call @tp_ss %s4 5 %i))
             (%rows (call @tp_rows %ca %ce %us %n %i))
             (%hood (call @tp_hood %s %tb %ca %rows %n))
-            ((%fk %fr) (call @tp_draw_viewer %s %f %n %tb %ce %ca #x"" #x"" #x"" #x"" %rows #x"" %hood %pk))
+            ((%fk %fr) (call @tp_draw_viewer %s %f %n %tb %ce %ca #x"" #x"" #x"" #x"" %rows #x"" %hood %pk #x""))
             (%fb (select %fk %fr #x""))
             (%lh (call @tp_w32 (prim bytes_len %hood)))
             (%lf (call @tp_w32 (prim bytes_len %fb)))

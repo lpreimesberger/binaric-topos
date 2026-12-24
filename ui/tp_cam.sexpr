@@ -1,0 +1,6 @@
+; SPDX-FileCopyrightText: Copyright (c) 2026 Creative Artistic Technology (CAT) Camp, Lee Preimesberger
+; SPDX-License-Identifier: MIT
+; The map camera: (zoom, x0, y0), all times 65536. A world point w is on screen at (w * zoom + x0) / 65536.
+(program [] ((%s bytes)) -> (i64 i64 i64)
+  (%tx (call @tp_sg %s 20)) (%ty (call @tp_sg %s 21)) (%k (call @tp_sg %s 22))
+  (results %k (prim add (prim shl 240 16) (prim shl %tx 12)) (prim add (prim shl 84 16) (prim shl %ty 12))))

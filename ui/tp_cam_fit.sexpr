@@ -1,0 +1,10 @@
+; SPDX-FileCopyrightText: Copyright (c) 2026 Creative Artistic Technology (CAT) Camp, Lee Preimesberger
+; SPDX-License-Identifier: MIT
+; Fits a world box into the pane with a 40 px margin.
+(program [] ((%s bytes) (%x i64) (%y i64) (%w i64) (%h i64)) -> (bytes)
+  ((%ix %a %b %c %d) (call @tp_geo %s))
+  (%sh (call @tp_sg %s 2))
+  ((%k1 %kx) (prim div_s (prim shl (prim sub %ix 320) 16) (select (prim lt %w 1) 1 %w)))
+  ((%k2 %ky) (prim div_s (prim shl (prim sub %sh 194) 16) (select (prim lt %h 1) 1 %h)))
+  (%r (call @tp_cam_at %s (prim add %x (prim shr_u %w 1)) (prim add %y (prim shr_u %h 1)) (select (prim lt %kx %ky) %kx %ky)))
+  (results %r))

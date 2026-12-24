@@ -3,7 +3,9 @@
 ; Reads UI state slot %i (signed). Slots: 0 screen (0 picker, 1 viewer), 1 width, 2 height, 3 4 pointer, 5 open cell or -1,
 ; 6 index top row, 7 index cursor, 8 source top line, 9 search focused, 10 source left column, 11 links top row,
 ; 12 picker top row, 13 picker cursor, 14 history position, 15 history length, 16 error code,
-; 17 centre pane (0 source, 1 graph), 18 graph reach (0 two hops, 1 one), 19 graph cursor row.
+; 17 centre pane (0 source, 1 graph, 2 map), 18 graph reach (0 two hops, 1 one), 19 graph cursor row,
+; 20 21 map offset in 1/16 px, 22 map zoom times 65536 (0 not placed yet), 23 drag (1 pressed, 2 moved), 24 25 last drag point,
+; 26 chosen map group or -1.
 (program [] ((%s bytes) (%i i64)) -> (i64)
   (%v (call @cu_get_i32 %s (prim shl %i 2)))
   (results %v))

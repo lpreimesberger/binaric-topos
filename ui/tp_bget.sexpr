@@ -1,0 +1,7 @@
+; SPDX-FileCopyrightText: Copyright (c) 2026 Creative Artistic Technology (CAT) Camp, Lee Preimesberger
+; SPDX-License-Identifier: MIT
+; Little-endian u32 at byte %o of a buffer.
+(program [] ((%b buf) (%o i64)) -> (buf i64)
+  ((%b2 %k %w) (prim buf_read %b %o 4))
+  (%v (call @tp_u32 %w 0))
+  (results %b2 %v))

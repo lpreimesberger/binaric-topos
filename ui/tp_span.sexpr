@@ -1,0 +1,24 @@
+; SPDX-FileCopyrightText: Copyright (c) 2026 Creative Artistic Technology (CAT) Camp, Lee Preimesberger
+; SPDX-License-Identifier: MIT
+; A straight run %l long and %wd thick from (%x %y), across or down, cut to the map pane. %dash draws dashes.
+(program [] ((%b buf) (%c i64) (%x i64) (%y i64) (%l i64) (%down bool) (%wd i64) (%dash bool) (%rgba i64) (%ix i64) (%bot i64)) -> (buf i64)
+  (%lo (select %down 84 240)) (%hi (select %down %bot %ix))
+  (%a0 (select %down %y %x))
+  (%z0 (prim add %a0 %l))
+  (%a (select (prim lt %a0 %lo) %lo %a0))
+  (%z (select (prim lt %hi %z0) %hi %z0))
+  (%o (select %down %x %y))
+  (%see (prim and (prim lt %a %z) (select %down (prim and (prim lt 230 %o) (prim lt %o %ix)) (prim and (prim lt 74 %o) (prim lt %o %bot)))))
+  ((%i9 %b9 %c9)
+    (theta ((%i i64 %a) (%bb buf %b) (%cc i64 %c))
+      (%left (prim sub %z %i))
+      (%d (select (prim and %dash (prim lt 12 %left)) 12 %left))
+      ((%p %q)
+        (if (prim and %see (prim lt 0 %d))
+          (then
+            ((%p1 %q1) (call @cu_rect %bb %cc (select %down %o %i) (select %down %i %o) (select %down %wd %d) (select %down %d %wd) 0 %rgba))
+            (results %p1 %q1))
+          (else (results %bb %cc))))
+      (%i2 (prim add %i 20))
+      (results (prim and (prim and %see %dash) (prim lt %i2 %z)) %i2 %p %q)))
+  (results %b9 %c9))

@@ -1,0 +1,8 @@
+; SPDX-FileCopyrightText: Copyright (c) 2026 Creative Artistic Technology (CAT) Camp, Lee Preimesberger
+; SPDX-License-Identifier: MIT
+; The centre of group row %t, counting from the first row in %ter.
+(program [] ((%ter bytes) (%t i64)) -> (i64 i64)
+  (%o (prim shl %t 5))
+  (%x (call @tp_u32 %ter (prim add %o 16))) (%y (call @tp_u32 %ter (prim add %o 20)))
+  (%w (call @tp_u32 %ter (prim add %o 24))) (%h (call @tp_u32 %ter (prim add %o 28)))
+  (results (prim add %x (prim shr_u %w 1)) (prim add %y (prim shr_u %h 1))))

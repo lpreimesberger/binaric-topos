@@ -1,0 +1,27 @@
+; SPDX-FileCopyrightText: Copyright (c) 2026 Creative Artistic Technology (CAT) Camp, Lee Preimesberger
+; SPDX-License-Identifier: MIT
+; Brings cell %id into view, unless it is already on screen with its name: its whole group if names still fit, else the cell.
+(program [] ((%s bytes) (%map bytes) (%id i64)) -> (bytes)
+  ((%k %x0 %y0) (call @tp_cam %s))
+  (%lv (call @tp_map_level %k))
+  ((%ix %g1 %g2 %g3 %g4) (call @tp_geo %s))
+  (%h (call @tp_sg %s 2))
+  (%nt (call @tp_u32 %map 0))
+  (%o (prim add (prim add 32 (prim shl %nt 5)) (prim shl %id 4)))
+  (%g (call @tp_u32 %map %o)) (%cx (call @tp_u32 %map (prim add %o 4))) (%cy (call @tp_u32 %map (prim add %o 8)))
+  (%sx (prim shr_s (prim add (prim mul %cx %k) %x0) 16)) (%sy (prim shr_s (prim add (prim mul %cy %k) %y0) 16))
+  (%seen (call @cu_hit %sx %sy 260 104 (prim sub %ix 280) (prim sub %h 154)))
+  (%r
+    (if (prim or (prim lt %id 0) (prim and %seen (prim eq %lv 2)))
+      (then (results %s))
+      (else
+        (%t (prim add 32 (prim shl %g 5)))
+        (%x (call @tp_u32 %map (prim add %t 16))) (%y (call @tp_u32 %map (prim add %t 20)))
+        (%w (call @tp_u32 %map (prim add %t 24))) (%hh (call @tp_u32 %map (prim add %t 28)))
+        (%f (call @tp_cam_fit %s %x %y %w %hh))
+        (%fk (call @tp_sg %f 22))
+        (%tight (prim lt %fk 40632))
+        (%z (call @tp_cam_at %s (select %tight %cx (prim add %x (prim shr_u %w 1))) (select %tight %cy (prim add %y (prim shr_u %hh 1)))
+          (select %tight 40632 (select (prim lt 78643 %fk) 78643 %fk))))
+        (results %z))))
+  (results %r))

@@ -68,4 +68,4 @@ def main():
     big, most = max(r[2] for r in res), max(r[3] for r in res)
     if most > 4096: bad.append('too many commands')
     print(f'{len(distinct)} distinct bundles, {sum(r[1] for r in res)} graphs, largest frame {big} of 65535 bytes and {most} of 4096 commands, {len(bad)} failures'); sys.exit(bool(bad))
-main()
+if __name__ == "__main__": main()

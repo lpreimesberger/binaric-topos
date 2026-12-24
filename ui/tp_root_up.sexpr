@@ -1,0 +1,9 @@
+; SPDX-FileCopyrightText: Copyright (c) 2026 Creative Artistic Technology (CAT) Camp, Lee Preimesberger
+; SPDX-License-Identifier: MIT
+; The smallest r with r * r >= %x, for %x up to 2^40.
+(program [] ((%x i64)) -> (i64)
+  ((%i9 %r9)
+    (theta ((%i i64 20) (%r i64 0))
+      (%t (prim add %r (prim shl 1 %i)))
+      (results (prim lt 0 %i) (prim sub %i 1) (select (prim lt (prim mul %t %t) %x) %t %r))))
+  (results (select (prim lt 0 %x) (prim add %r9 1) 0)))
