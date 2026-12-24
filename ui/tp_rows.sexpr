@@ -1,0 +1,26 @@
+; SPDX-FileCopyrightText: Copyright (c) 2026 Creative Artistic Technology (CAT) Camp, Lee Preimesberger
+; SPDX-License-Identifier: MIT
+; Rows of the links panel for cell %id, 8 bytes each: kind u32 (0 heading, 1 cell, 2 contract), value u32.
+; A heading's value is its section (0 called by, 1 calls, 2 runtime) plus the row count times 256.
+(program [] ((%ca bytes) (%ce bytes) (%us bytes) (%n i64) (%id i64)) -> (bytes)
+  ((%s9 %r9)
+    (theta ((%s i64 0) (%r bytes #x""))
+      (%adj (select (prim eq %s 0) %ca (select (prim eq %s 1) %ce %us)))
+      (%a (call @tp_u32 %adj (prim shl %id 2)))
+      (%z (call @tp_u32 %adj (prim add (prim shl %id 2) 4)))
+      ((%i9 %c9 %t9)
+        (theta ((%i i64 %a) (%c i64 0) (%t bytes #x""))
+          (%v (call @tp_u32 %adj (prim shl (prim add (prim add %n 1) %i) 2)))
+          (%row (call @tp_w64 (prim bitor (select (prim eq %s 2) 2 1) (prim shl %v 32))))
+          ((%j9 %d9)
+            (theta ((%j i64 0) (%d bool false))
+              ((%k %x) (prim bytes_slice %t (prim shl %j 3) 8))
+              (%e (prim bytes_eq %x %row))
+              (results (prim and %k (prim not %e)) (prim add %j 1) %e)))
+          (%add (prim and (prim lt %i %z) (prim not %d9)))
+          (%i2 (prim add %i 1))
+          (results (prim lt %i2 %z) %i2 (prim add %c (select %add 1 0)) (select %add (prim bytes_concat %t %row) %t))))
+      (%h (call @tp_w64 (prim shl (prim bitor %s (prim shl %c9 8)) 32)))
+      (%s2 (prim add %s 1))
+      (results (prim lt %s2 3) %s2 (prim bytes_concat %r %h %t9))))
+  (results %r9))

@@ -1,0 +1,8 @@
+; SPDX-FileCopyrightText: Copyright (c) 2026 Creative Artistic Technology (CAT) Camp, Lee Preimesberger
+; SPDX-License-Identifier: MIT
+; Reads UI state slot %i (signed). Slots: 0 screen (0 picker, 1 viewer), 1 width, 2 height, 3 4 pointer, 5 open cell or -1,
+; 6 index top row, 7 index cursor, 8 source top line, 9 search focused, 10 source left column, 11 links top row,
+; 12 picker top row, 13 picker cursor, 14 history position, 15 history length, 16 error code.
+(program [] ((%s bytes) (%i i64)) -> (i64)
+  (%v (call @cu_get_i32 %s (prim shl %i 2)))
+  (results %v))

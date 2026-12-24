@@ -8,13 +8,37 @@ A native viewer for Binaric `.bnr` bundles, written in Binaric and drawn with
 [Copper](https://github.com/lpreimesberger/binaric-copper). It is the desktop sibling of
 [Topos](https://github.com/lpreimesberger/topos), and reads bundles directly, without the compiler.
 
-**Status:** the bundle decoder works; the window is being built. The design is in
+![The viewer showing a cell's source, with the cell index and its callers and callees](docs/images/viewer.png)
+
+## Run it
+
+You need `binaric` and `binaric-ui`, built from Binaric `1616dda` or later.
+
+```sh
+binaric store export topos -o dist/topos.bnr      # after: mkdir -p dist
+binaric-ui run dist/topos.bnr --root topos --fs-root <folder with .bnr files> --width 1280 --height 720
+```
+
+The app can only see files under `--fs-root`.
+
+| Key or click | Does |
+| --- | --- |
+| arrows, Enter | move through the list and open |
+| `/`, Escape | search cells, clear the search |
+| `[` `]` | back, forward |
+| left, right | scroll long source lines |
+| `@name` in the source, or a name on the right | go to that cell |
+| `o`, or the logo | open another file |
+
+**Working:** file picker, cell index and search, source, callers, callees, runtime contracts, hash checks, history.
+**Not yet:** signature checks, marking sealed package cells, the neighborhood graph, the bundle map, editing. The design is in
 [docs/superpowers/specs](docs/superpowers/specs/2026-12-24-binaric-topos-design.md).
 
 | directory | contents |
 | --- | --- |
 | `lib/` | pure cells: container, decoder, source printer, call graph |
-| `app/` | cells that hold a capability |
+| `ui/` | pure cells: input handling and drawing |
+| `app/` | cells that hold a capability, and the entry `topos` |
 | `test/` | `test/all.sh [more.bnr ...]` builds and runs every suite |
 | `tools/` | contract table generator and an independent Python decoder used as the test oracle |
 | `probes/` | small speed and drawing experiments |

@@ -1,0 +1,21 @@
+; SPDX-FileCopyrightText: Copyright (c) 2026 Creative Artistic Technology (CAT) Camp, Lee Preimesberger
+; SPDX-License-Identifier: MIT
+; What went wrong, for the user.
+(program [] ((%c i64)) -> (bytes)
+  (%s (select (prim eq %c 1) "not a .bnr bundle"
+    (select (prim eq %c 2) "unsupported bundle version"
+    (select (prim eq %c 3) "unsupported hash version"
+    (select (prim eq %c 4) "bad section count"
+    (select (prim eq %c 5) "sections overlap or leave gaps"
+    (select (prim eq %c 6) "unknown required section"
+    (select (prim eq %c 7) "duplicate section"
+    (select (prim eq %c 8) "a required section is missing"
+    (select (prim eq %c 9) "file is cut short"
+    (select (prim eq %c 10) "bad cell index"
+    (select (prim eq %c 11) "a cell lies outside the file"
+    (select (prim eq %c 12) "bad name list"
+    (select (prim eq %c 13) "a name points at a missing cell"
+    (select (prim eq %c 90) "could not read the file"
+    (select (prim eq %c 91) "could not read the folder"
+    "unknown problem"))))))))))))))))
+  (results (prim str_as_bytes %s)))

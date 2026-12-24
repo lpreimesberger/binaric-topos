@@ -1,0 +1,7 @@
+; SPDX-FileCopyrightText: Copyright (c) 2026 Creative Artistic Technology (CAT) Camp, Lee Preimesberger
+; SPDX-License-Identifier: MIT
+; A filled box; colour is a @tp_col index.
+(program [] ((%b buf) (%c i64) (%x i64) (%y i64) (%w i64) (%h i64) (%r i64) (%ci i64)) -> (buf i64)
+  (%col (call @tp_col %ci))
+  ((%b2 %c2) (call @cu_rect %b %c %x %y %w %h %r %col))
+  (results %b2 %c2))

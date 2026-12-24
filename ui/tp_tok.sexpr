@@ -1,0 +1,28 @@
+; SPDX-FileCopyrightText: Copyright (c) 2026 Creative Artistic Technology (CAT) Camp, Lee Preimesberger
+; SPDX-License-Identifier: MIT
+; The token at %p before %end: (next offset, colour or -1 for blanks). %head is true right after an opening bracket.
+(program [] ((%t bytes) (%p i64) (%end i64) (%head bool)) -> (i64 i64)
+  ((%k %c) (prim bytes_at %t %p))
+  (%sp (prim eq %c 32))
+  (%str (prim eq %c 34))
+  (%com (prim eq %c 59))
+  (%br (prim or (prim or (prim eq %c 40) (prim eq %c 41)) (prim or (prim eq %c 91) (prim eq %c 93))))
+  (%q9
+    (theta ((%q i64 (prim add %p 1)))
+      ((%dk %d) (prim bytes_at %t %q))
+      (%esc (prim and %str (prim eq %d 92)))
+      (%stop0 (prim or (prim or (prim eq %d 32) (prim eq %d 59)) (prim or (prim eq %d 34) (prim or (prim eq %d 40) (prim or (prim eq %d 41) (prim or (prim eq %d 91) (prim eq %d 93)))))))
+      (%stop (select %com false (select %sp (prim not (prim eq %d 32)) (select %str (prim eq %d 34) (prim or %br %stop0)))))
+      (%in (prim lt %q %end))
+      (%go (prim and %in (prim not %stop)))
+      (%adv (select %go (select %esc 2 1) (select (prim and %in %str) 1 0)))
+      (results %go (prim add %q %adv))))
+  (%qe (select (prim lt %end %q9) %end %q9))
+  ((%wk %w) (prim bytes_slice %t %p (prim sub %qe %p)))
+  (%dig (prim or (prim and (prim lt 47 %c) (prim lt %c 58)) (prim eq %c 45)))
+  (%arr (prim bytes_eq %w #x"2d3e"))
+  (%lin (prim or (prim bytes_eq %w (prim str_as_bytes "cap")) (prim bytes_eq %w (prim str_as_bytes "buf"))))
+  (%c5 (select %arr 8 (select %dig 11 (select %lin 14 (select %head 10 8)))))
+  (%c4 (select (prim eq %c 37) 7 (select (prim eq %c 64) 11 (select (prim eq %c 35) 16 %c5))))
+  (%col (select %sp -1 (select %str 16 (select %com 17 (select %br 9 %c4)))))
+  (results %qe %col))

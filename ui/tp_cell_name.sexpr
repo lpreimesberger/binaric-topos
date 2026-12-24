@@ -1,0 +1,17 @@
+; SPDX-FileCopyrightText: Copyright (c) 2026 Creative Artistic Technology (CAT) Camp, Lee Preimesberger
+; SPDX-License-Identifier: MIT
+; The name to show for cell %id: its name, else # and eight hash digits.
+(program [] ((%f bytes) (%cells bytes) (%id i64)) -> (bytes)
+  (%row (prim shl %id 5))
+  (%ho (call @tp_u32 %cells %row))
+  (%no (call @tp_u32 %cells (prim add %row 12)))
+  (%nl (call @tp_u32 %cells (prim add %row 16)))
+  ((%k %nm) (prim bytes_slice %f %no %nl))
+  (%r
+    (if (prim and %k (prim lt 0 %no))
+      (then (results %nm))
+      (else
+        ((%k2 %h) (prim bytes_slice %f %ho 4))
+        (%x (call @tp_hex %h))
+        (results (select %k2 (prim bytes_concat #x"23" %x) (prim str_as_bytes "missing cell"))))))
+  (results %r))

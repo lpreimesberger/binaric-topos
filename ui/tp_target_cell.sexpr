@@ -1,0 +1,30 @@
+; SPDX-FileCopyrightText: Copyright (c) 2026 Creative Artistic Technology (CAT) Camp, Lee Preimesberger
+; SPDX-License-Identifier: MIT
+; The cell that source word %w names (@name or #hash), or -1.
+(program [] ((%f bytes) (%ix i64) (%n i64) (%cells bytes) (%w bytes)) -> (i64)
+  ((%k %c) (prim bytes_at %w 0))
+  (%l (prim bytes_len %w))
+  ((%k1 %nm) (prim bytes_slice %w 1 (prim sub %l 1)))
+  (%r
+    (if (prim eq %c 64)
+      (then
+        ((%i9 %r9)
+          (theta ((%i i64 0) (%r i64 -1))
+            (%row (prim shl %i 5))
+            (%no (call @tp_u32 %cells (prim add %row 12)))
+            (%nl (call @tp_u32 %cells (prim add %row 16)))
+            ((%sk %s) (prim bytes_slice %f %no %nl))
+            (%e (prim and (prim lt 0 %no) (prim bytes_eq %s %nm)))
+            (%i2 (prim add %i 1))
+            (results (prim and (prim not %e) (prim lt %i2 %n)) %i2 (select %e %i -1))))
+        (results %r9))
+      (else
+        (%q
+          (if (prim and (prim eq %c 35) (prim eq %l 65))
+            (then
+              ((%ok %h) (call @tp_unhex %w 1))
+              (%id (call @tp_find_cell %f %ix %n %h 0))
+              (results (select %ok %id -1)))
+            (else (results -1))))
+        (results %q))))
+  (results %r))

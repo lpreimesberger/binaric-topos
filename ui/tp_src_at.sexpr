@@ -1,0 +1,19 @@
+; SPDX-FileCopyrightText: Copyright (c) 2026 Creative Artistic Technology (CAT) Camp, Lee Preimesberger
+; SPDX-License-Identifier: MIT
+; The word under line %li, column %col of the source, or empty.
+(program [] ((%t bytes) (%ln bytes) (%li i64) (%col i64)) -> (bytes)
+  (%a (call @tp_u32 %ln (prim shl %li 2)))
+  (%z0 (call @tp_u32 %ln (prim add (prim shl %li 2) 4)))
+  (%z (select (prim lt %z0 0) (prim bytes_len %t) (prim sub %z0 1)))
+  (%at (prim add %a %col))
+  (%r
+    (if (prim and (prim lt -1 %a) (prim and (prim lt -1 %col) (prim lt %at %z)))
+      (then
+        ((%p9 %q9 %h9)
+          (theta ((%p i64 %a) (%q i64 %a) (%h bool false))
+            ((%n %ci) (call @tp_tok %t %q %z false))
+            (results (prim not (prim lt %at %n)) %q %n true)))
+        ((%k %w) (prim bytes_slice %t %p9 (prim sub %q9 %p9)))
+        (results %w))
+      (else (results #x""))))
+  (results %r))

@@ -1,0 +1,15 @@
+; SPDX-FileCopyrightText: Copyright (c) 2026 Creative Artistic Technology (CAT) Camp, Lee Preimesberger
+; SPDX-License-Identifier: MIT
+; One line of mono text centred in a box: align 0 left, 1 centre, 2 right; colour is a @tp_col index.
+(program [] ((%b buf) (%c i64) (%x i64) (%y i64) (%w i64) (%h i64) (%al i64) (%sz i64) (%ci i64) (%t bytes)) -> (buf i64)
+  (%col (call @tp_col %ci))
+  ; Left-aligned text that fits even if every byte were a character needs no measuring.
+  (%n (prim bytes_len %t))
+  ((%k0 %need) (prim div_s (prim add (prim mul (prim mul %n %sz) 602) 999) 1000))
+  ((%k1 %lh) (prim div_s (prim add (prim mul %sz 12) 9) 10))
+  (%fits (prim and (prim and (prim eq %al 0) (prim lt 0 %n)) (prim and (prim not (prim lt %w %need)) (prim not (prim lt %h %lh)))))
+  ((%b2 %c2)
+    (if %fits
+      (then ((%p %q) (call @cu_text %b %c %x (prim add %y (prim shr_u (prim sub %h %lh) 1)) 0 1 %sz %col %t)) (results %p %q))
+      (else ((%p %q) (call @cu_label %b %c %x %y %w %h %al 1 %sz %col %t)) (results %p %q))))
+  (results %b2 %c2))

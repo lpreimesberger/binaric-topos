@@ -1,0 +1,18 @@
+; SPDX-FileCopyrightText: Copyright (c) 2026 Creative Artistic Technology (CAT) Camp, Lee Preimesberger
+; SPDX-License-Identifier: MIT
+; True if %q occurs in %s, ignoring ASCII case.
+(program [] ((%s bytes) (%q bytes)) -> (bool)
+  (%n (prim bytes_len %s))
+  (%m (prim bytes_len %q))
+  ((%i9 %j9 %r9)
+    (theta ((%i i64 0) (%j i64 0) (%r bool (prim eq %m 0)))
+      ((%k0 %a) (prim bytes_at %s (prim add %i %j)))
+      ((%k1 %b) (prim bytes_at %q %j))
+      (%a1 (select (prim and (prim lt 64 %a) (prim lt %a 91)) (prim add %a 32) %a))
+      (%b1 (select (prim and (prim lt 64 %b) (prim lt %b 91)) (prim add %b 32) %b))
+      (%eq (prim and %k0 (prim eq %a1 %b1)))
+      (%j2 (select %eq (prim add %j 1) 0))
+      (%i2 (select %eq %i (prim add %i 1)))
+      (%hit (prim or %r (prim eq %j2 %m)))
+      (results (prim and (prim not %hit) (prim not (prim lt %n (prim add %i2 %m)))) %i2 %j2 %hit)))
+  (results %r9))

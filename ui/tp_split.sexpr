@@ -1,0 +1,13 @@
+; SPDX-FileCopyrightText: Copyright (c) 2026 Creative Artistic Technology (CAT) Camp, Lee Preimesberger
+; SPDX-License-Identifier: MIT
+; Splits a path at its last slash: (folder, name).
+(program [] ((%p bytes)) -> (bytes bytes)
+  (%n (prim bytes_len %p))
+  (%i9
+    (theta ((%i i64 %n))
+      ((%k %c) (prim bytes_at %p (prim sub %i 1)))
+      (%go (prim and %k (prim not (prim eq %c 47))))
+      (results %go (select %go (prim sub %i 1) %i))))
+  ((%k1 %a) (prim bytes_slice %p 0 (select (prim lt 0 %i9) (prim sub %i9 1) 0)))
+  ((%k2 %b) (prim bytes_slice %p %i9 (prim sub %n %i9)))
+  (results %a %b))

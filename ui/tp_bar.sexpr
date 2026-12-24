@@ -1,0 +1,14 @@
+; SPDX-FileCopyrightText: Copyright (c) 2026 Creative Artistic Technology (CAT) Camp, Lee Preimesberger
+; SPDX-License-Identifier: MIT
+; A 4 px scrollbar at the right edge of a box, when %n rows do not fit in %vis.
+(program [] ((%b buf) (%c i64) (%x i64) (%y i64) (%h i64) (%top i64) (%vis i64) (%n i64)) -> (buf i64)
+  ((%b2 %c2)
+    (if (prim lt %vis %n)
+      (then
+        ((%k %t0) (prim div_s (prim mul %h %vis) %n))
+        (%th (select (prim lt %t0 16) 16 %t0))
+        ((%k2 %o) (prim div_s (prim mul (prim sub %h %th) %top) (prim sub %n %vis)))
+        ((%p %q) (call @tp_box %b %c %x (prim add %y %o) 4 %th 2 6))
+        (results %p %q))
+      (else (results %b %c))))
+  (results %b2 %c2))

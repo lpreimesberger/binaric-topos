@@ -1,0 +1,18 @@
+; SPDX-FileCopyrightText: Copyright (c) 2026 Creative Artistic Technology (CAT) Camp, Lee Preimesberger
+; SPDX-License-Identifier: MIT
+; A list row: text left, hint right. State bits: 1 hover, 2 selected, 4 cursor.
+(program [] ((%b buf) (%c i64) (%x i64) (%y i64) (%w i64) (%h i64) (%st i64) (%ci i64) (%t bytes) (%hc i64) (%hint bytes)) -> (buf i64)
+  (%sel (prim eq (prim bitand %st 2) 2))
+  (%hov (prim eq (prim bitand %st 1) 1))
+  (%cur (prim eq (prim bitand %st 4) 4))
+  ((%b1 %c1)
+    (if (prim or %sel (prim or %hov %cur))
+      (then
+        ((%p %q) (call @tp_box %b %c %x %y %w %h 0 (select %sel 4 3)))
+        ((%p2 %q2) (call @tp_box %p %q %x %y (select %sel 3 (select %cur 1 0)) %h 0 10))
+        (results %p2 %q2))
+      (else (results %b %c))))
+  (%hw (call @cu_text_w %hint 11))
+  ((%b2 %c2) (call @tp_lbl %b1 %c1 (prim add %x 12) %y (prim sub %w (prim add %hw 28)) %h 0 12 (select %sel 10 %ci) %t))
+  ((%b3 %c3) (call @tp_lbl %b2 %c2 (prim sub (prim add %x %w) (prim add %hw 12)) %y (prim add %hw 4) %h 0 11 %hc %hint))
+  (results %b3 %c3))

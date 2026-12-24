@@ -1,0 +1,19 @@
+; SPDX-FileCopyrightText: Copyright (c) 2026 Creative Artistic Technology (CAT) Camp, Lee Preimesberger
+; SPDX-License-Identifier: MIT
+; The printed source of cell %id, or a one-line explanation.
+(program [] ((%f bytes) (%ix i64) (%n i64) (%cells bytes) (%id i64)) -> (bytes)
+  (%row (prim shl %id 5))
+  (%oo (call @tp_u32 %cells (prim add %row 4)))
+  (%ol (call @tp_u32 %cells (prim add %row 8)))
+  (%do (call @tp_u32 %cells (prim add %row 24)))
+  (%dl (call @tp_u32 %cells (prim add %row 28)))
+  ((%k0 %b) (prim bytes_slice %f %oo %ol))
+  ((%k1 %d) (prim bytes_slice %f %do %dl))
+  ((%ok %code %off %eff %nr %nn %rt %nt %ot) (call @tp_decode %b))
+  (%t
+    (if %ok
+      (then (%x (call @tp_print %f %ix %n %cells %b %eff %nr %nn %rt %nt %ot %d)) (results %x))
+      (else
+        (%s (prim str_concat "; this cell cannot be decoded: problem " (prim i64_to_str %code) " at byte " (prim i64_to_str %off)))
+        (results (prim str_as_bytes %s)))))
+  (results %t))

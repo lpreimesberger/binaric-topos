@@ -1,0 +1,19 @@
+; SPDX-FileCopyrightText: Copyright (c) 2026 Creative Artistic Technology (CAT) Camp, Lee Preimesberger
+; SPDX-License-Identifier: MIT
+; Byte offset (u32) of every line start in %t.
+(program [] ((%t bytes)) -> (bytes)
+  (%n (prim bytes_len %t))
+  (%z (call @tp_zeros 1024))
+  ((%b0 %p0) (call @tp_emit %z 0 #x"00000000"))
+  ((%i9 %b9 %p9)
+    (theta ((%i i64 0) (%b buf %b0) (%p i64 %p0))
+      ((%k %c) (prim bytes_at %t %i))
+      ((%b2 %p2)
+        (if (prim eq %c 10)
+          (then (%w (call @tp_w32 (prim add %i 1))) ((%x %y) (call @tp_emit %b %p %w)) (results %x %y))
+          (else (results %b %p))))
+      (%i2 (prim add %i 1))
+      (results (prim lt %i2 %n) %i2 %b2 %p2)))
+  (%all (prim buf_freeze %b9))
+  ((%k %r) (prim bytes_slice %all 0 %p9))
+  (results %r))

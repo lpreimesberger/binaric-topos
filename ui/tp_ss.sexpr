@@ -1,0 +1,8 @@
+; SPDX-FileCopyrightText: Copyright (c) 2026 Creative Artistic Technology (CAT) Camp, Lee Preimesberger
+; SPDX-License-Identifier: MIT
+; Sets UI state slot %i.
+(program [] ((%s bytes) (%i i64) (%v i64)) -> (bytes)
+  (%b (prim buf_of_bytes %s))
+  (%b2 (call @tp_put32 %b (prim shl %i 2) %v))
+  (%r (prim buf_freeze %b2))
+  (results %r))

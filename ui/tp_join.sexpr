@@ -1,0 +1,5 @@
+; SPDX-FileCopyrightText: Copyright (c) 2026 Creative Artistic Technology (CAT) Camp, Lee Preimesberger
+; SPDX-License-Identifier: MIT
+; Path %a / %b; %a may be empty.
+(program [] ((%a bytes) (%b bytes)) -> (bytes)
+  (results (select (prim eq (prim bytes_len %a) 0) %b (prim bytes_concat %a #x"2f" %b))))
