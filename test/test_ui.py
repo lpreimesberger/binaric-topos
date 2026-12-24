@@ -13,22 +13,33 @@ def move(x, y): return [{'kind': 'pointer_move', 'x': x, 'y': y}]
 def scroll(n): return [{'kind': 'scroll', 'dy_x10': 400 if n > 0 else -400}] * abs(n)
 OPEN = [key('ArrowDown'), key('ArrowDown'), key('ArrowDown'), key('Enter')]   # folder sub, bad.bnr, legacy, bhttpd
 AWAY = move(600, 20)
+GRAPH = OPEN + AWAY + typ('g')
+LOG = GRAPH + typ('/log_w') + [key('Enter'), key('Escape')]
 
 S = {
     'picker': [], 'bad file': [key('ArrowDown'), key('Enter')], 'open': OPEN, 'open by click': click(300, 104 + 26 * 3 + 5) + AWAY,
     'folder and back': [key('Enter'), key('Enter')], 'folder': [key('Enter')],
-    'link': OPEN + click(1040, 239) + AWAY, 'source link': OPEN + click(550, 205) + AWAY, 'index click': OPEN + click(60, 90 + 22 * 19 + 5) + AWAY,
-    'link, back': OPEN + click(1040, 239) + AWAY + typ('['), 'link, back, forward': OPEN + click(1040, 239) + AWAY + typ('[]'),
-    'link, back button': OPEN + click(1040, 239) + click(262, 24) + AWAY,
+    'link': OPEN + click(1040, 261) + AWAY, 'source link': OPEN + click(550, 205) + AWAY, 'index click': OPEN + click(60, 90 + 22 * 19 + 5) + AWAY,
+    'link, back': OPEN + click(1040, 261) + AWAY + typ('['), 'link, back, forward': OPEN + click(1040, 261) + AWAY + typ('[]'),
+    'link, back button': OPEN + click(1040, 261) + click(262, 24) + AWAY,
     'open moved': OPEN + AWAY, 'search': OPEN + typ('/LOG'), 'search, erase': OPEN + typ('/LOGx') + [key('Backspace')], 'search, clear': OPEN + typ('/LOG') + [key('Escape')],
     'no match': OPEN + typ('/zzzz'), 'scroll index': OPEN + move(60, 300) + scroll(4), 'scroll both ways': OPEN + move(60, 300) + scroll(4) + scroll(-9) + AWAY,
     'sideways': OPEN + [key('ArrowRight')] * 3, 'sideways and back': OPEN + [key('ArrowRight')] * 3 + [key('ArrowLeft')] * 5,
     'small window': OPEN + [{'kind': 'resized', 'w': 800, 'h': 400}], 'tiny window': OPEN + [{'kind': 'resized', 'w': 60, 'h': 40}],
+    'graph': GRAPH, 'graph tab': OPEN + click(340, 65) + AWAY, 'graph and back': GRAPH + typ('g'), 'graph, then source tab': GRAPH + click(270, 65) + AWAY,
+    'graph, one hop': LOG + typ('h'), 'graph, two hops': LOG, 'hops back': LOG + typ('hh'), 'graph, link': GRAPH + click(1040, 261) + AWAY,
+    'graph, hop button': LOG + click(900, 65) + AWAY, 'graph key': GRAPH + [key('ArrowRight')], 'graph key, there and back': GRAPH + [key('ArrowRight'), key('ArrowLeft')],
+    'graph key, open': GRAPH + [key('ArrowRight'), key('Enter')], 'graph click': GRAPH + click(699, 236) + AWAY, 'graph, click second': GRAPH + click(699, 508) + AWAY,
+    'graph, small window': GRAPH + [{'kind': 'resized', 'w': 800, 'h': 400}], 'graph, wide': LOG + [{'kind': 'resized', 'w': 1280, 'h': 500}],
+    'graph after search': GRAPH + typ('/file_e') + [key('Enter'), key('Escape')], 'graph of a package cell': GRAPH + typ('/prims/index') + [key('Enter'), key('Escape')],
+    'graph, busy': GRAPH + typ('/handle_plain') + [key('Enter'), key('Escape')],
     'back to picker': OPEN + typ('o'), 'quit': OPEN + [{'kind': 'close_requested'}],
 }
 SAME = [('open', 'open by click'), ('folder and back', 'picker'), ('link, back', 'link, back button'), ('source link', 'link'), ('link', 'link, back, forward'),
-        ('search', 'search, erase'), ('sideways and back', 'open'), ('scroll both ways', 'open moved')]
-DIFFER = [('open moved', 'link, back'), ('picker', 'open'), ('picker', 'bad file'), ('open', 'link'), ('open', 'search'), ('search', 'no match'), ('open', 'scroll index'), ('open', 'sideways'), ('open', 'small window'), ('picker', 'folder'), ('index click', 'open')]
+        ('search', 'search, erase'), ('sideways and back', 'open'), ('scroll both ways', 'open moved'), ('graph', 'graph tab'), ('graph and back', 'open moved'), ('graph, then source tab', 'open moved'),
+        ('hops back', 'graph, two hops'), ('graph, one hop', 'graph, hop button'), ('graph key, there and back', 'graph'), ('graph click', 'graph, link'), ('graph key, open', 'graph click')]
+DIFFER = [('graph', 'open moved'), ('graph', 'graph key'), ('graph', 'graph click'), ('graph click', 'graph, click second'), ('graph, one hop', 'graph, two hops'), ('graph', 'graph, small window'), ('graph, two hops', 'graph, wide'), ('graph after search', 'graph of a package cell'),
+          ('open moved', 'link, back'), ('picker', 'open'), ('picker', 'bad file'), ('open', 'link'), ('open', 'search'), ('search', 'no match'), ('open', 'scroll index'), ('open', 'sideways'), ('open', 'small window'), ('picker', 'folder'), ('index click', 'open')]
 
 def shot(root, events, png):
     ev = png.with_suffix('.json'); ev.write_text(json.dumps(events))

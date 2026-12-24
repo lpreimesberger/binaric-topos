@@ -46,6 +46,11 @@ def main():
     for f, j in zip(fix, jobs):
         J = json.loads(subprocess.run(['binaric', 'bundle', 'inspect', str(f), '--graph-json'], capture_output=True, text=True, check=True).stdout)
         real = {s['hash']: s['sexpr'].encode() for s in J['subgraphs']}; assert [real[h.hex()] for h, _, _ in o.bundle(j[1])[3]] == j[2], 'oracle differs from compiler'
+    # Contracts this app has never heard of: same length, so only hashes stop matching.
+    for f, j in zip(fix, jobs):
+        b = j[1]
+        for c in (b'binaric.stdout.write/1', b'binaric.fs.read/1', b'binaric.chan.recv/1', b'binaric.conn.read/1', b'binaric.net.accept/1'): b = b.replace(c, c[:-3] + b'Z/1')
+        assert b != j[1]; jobs.append((f.name + ' with newer contracts', b, expect(b, ops), 'birc'))
     m, t = check(jobs[0]); print(f'{jobs[0][0]}: decode and print every cell, whole process {t:.3f} s')
     jobs.append(jobs[0][:3] + ('interp',))
     with ThreadPoolExecutor(min(8, max(1, (os.cpu_count() or 2) // 2))) as ex: res = list(ex.map(check, jobs))

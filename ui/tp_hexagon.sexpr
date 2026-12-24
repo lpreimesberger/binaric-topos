@@ -1,0 +1,14 @@
+; SPDX-FileCopyrightText: Copyright (c) 2026 Creative Artistic Technology (CAT) Camp, Lee Preimesberger
+; SPDX-License-Identifier: MIT
+; The outline of a pointy-top hexagon of radius %r.
+(program [] ((%b buf) (%c i64) (%x i64) (%y i64) (%r i64) (%lw i64) (%rgba i64)) -> (buf i64)
+  (%u (prim shr_u (prim add (prim mul %r 887) 512) 10))
+  (%v (prim shr_u %r 1))
+  (%l (prim sub %x %u)) (%rr (prim add %x %u)) (%t (prim sub %y %v)) (%d (prim add %y %v))
+  ((%b1 %c1) (call @cu_line %b %c %x (prim sub %y %r) %rr %t %lw %rgba))
+  ((%b2 %c2) (call @cu_line %b1 %c1 %rr %t %rr %d %lw %rgba))
+  ((%b3 %c3) (call @cu_line %b2 %c2 %rr %d %x (prim add %y %r) %lw %rgba))
+  ((%b4 %c4) (call @cu_line %b3 %c3 %x (prim add %y %r) %l %d %lw %rgba))
+  ((%b5 %c5) (call @cu_line %b4 %c4 %l %d %l %t %lw %rgba))
+  ((%b6 %c6) (call @cu_line %b5 %c5 %l %t %x (prim sub %y %r) %lw %rgba))
+  (results %b6 %c6))

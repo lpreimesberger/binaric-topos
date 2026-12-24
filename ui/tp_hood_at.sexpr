@@ -1,0 +1,15 @@
+; SPDX-FileCopyrightText: Copyright (c) 2026 Creative Artistic Technology (CAT) Camp, Lee Preimesberger
+; SPDX-License-Identifier: MIT
+; The graph row under the pointer, or -1.
+(program [] ((%hood bytes) (%px i64) (%py i64)) -> (i64)
+  (%n (prim shr_u (prim bytes_len %hood) 5))
+  ((%i9 %r9)
+    (theta ((%i i64 0) (%r i64 -1))
+      (%o (prim shl %i 5))
+      (%x (call @tp_u32 %hood (prim add %o 8))) (%y (call @tp_u32 %hood (prim add %o 12)))
+      (%w (call @tp_u32 %hood (prim add %o 16))) (%h (call @tp_u32 %hood (prim add %o 20)))
+      (%hit (call @cu_hit %px %py (prim sub %x (prim shr_s %w 1)) (prim sub %y (prim shr_s %h 1)) %w %h))
+      (%e (prim and (prim lt %i %n) %hit))
+      (%i2 (prim add %i 1))
+      (results (prim and (prim not %e) (prim lt %i2 %n)) %i2 (select %e %i -1))))
+  (results %r9))

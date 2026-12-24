@@ -23,7 +23,11 @@
             (%l (call @tp_u32 %b %po))
             ((%k %id) (prim bytes_slice %b (prim add %po 4) %l))
             ((%fk %nm %o %rw) (call @tp_contract %id))
-            (results %o))
+            (%oc
+              (if %fk
+                (then (results %o))
+                (else (%g (call @tp_port_max %b %nn %rt %nt %j)) (results %g))))
+            (results %oc))
           (else (results %c0))))
       (%live (prim lt %j %nn))
       (%w (call @tp_w64 (prim bitor %s (prim shl %c 32))))

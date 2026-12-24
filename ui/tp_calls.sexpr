@@ -1,0 +1,8 @@
+; SPDX-FileCopyrightText: Copyright (c) 2026 Creative Artistic Technology (CAT) Camp, Lee Preimesberger
+; SPDX-License-Identifier: MIT
+; Whether group %id of a @tp_adj table over %n cells holds %v.
+(program [] ((%adj bytes) (%n i64) (%id i64) (%v i64)) -> (bool)
+  (%a (call @tp_u32 %adj (prim shl %id 2)))
+  (%z (call @tp_u32 %adj (prim add (prim shl %id 2) 4)))
+  (%r (call @tp_in %adj (prim add (prim add %n 1) %a) (prim add (prim add %n 1) %z) %v))
+  (results %r))

@@ -1,0 +1,12 @@
+; SPDX-FileCopyrightText: Copyright (c) 2026 Creative Artistic Technology (CAT) Camp, Lee Preimesberger
+; SPDX-License-Identifier: MIT
+; An edge that passes the callee column: from (%x1 %y1) to %a, along %lane to %z, then to (%x2 %y2) with an arrowhead.
+(program [] ((%b buf) (%c i64) (%x1 i64) (%y1 i64) (%a i64) (%lane i64) (%z i64) (%x2 i64) (%y2 i64) (%on i64) (%per i64) (%ci i64)) -> (buf i64)
+  (%u (prim lt %lane %y1))
+  (%d (prim lt %y2 %lane))
+  ((%b1 %c1) (call @tp_dash %b %c %x1 %y1 (prim sub %a %x1) false %on %per %ci))
+  ((%b2 %c2) (call @tp_dash %b1 %c1 %a (select %u %lane %y1) (select %u (prim sub %y1 %lane) (prim sub %lane %y1)) true %on %per %ci))
+  ((%b3 %c3) (call @tp_dash %b2 %c2 %a %lane (prim sub %z %a) false %on %per %ci))
+  ((%b4 %c4) (call @tp_dash %b3 %c3 %z (select %d %y2 %lane) (select %d (prim sub %lane %y2) (prim sub %y2 %lane)) true %on %per %ci))
+  ((%b5 %c5) (call @tp_elbow %b4 %c4 %z %y2 %x2 %y2 %on %per %ci true))
+  (results %b5 %c5))

@@ -1,0 +1,18 @@
+; SPDX-FileCopyrightText: Copyright (c) 2026 Creative Artistic Technology (CAT) Camp, Lee Preimesberger
+; SPDX-License-Identifier: MIT
+; The object member whose key's quote is at %p: (key start, key length, value start, value end, next member or -1).
+; Value start is -1 when there is no member here.
+(program [] ((%j bytes) (%p i64)) -> (i64 i64 i64 i64 i64)
+  ((%k0 %q) (prim bytes_at %j %p))
+  (%ke (call @tp_js_skip %j %p))
+  ((%k1 %col) (prim bytes_at %j %ke))
+  (%ok (prim and (prim and %k0 (prim eq %q 34)) (prim and (prim lt 0 %ke) (prim and %k1 (prim eq %col 58)))))
+  (%vs (prim add %ke 1))
+  (%ve
+    (if %ok
+      (then (%e (call @tp_js_skip %j %vs)) (results %e))
+      (else (results -1))))
+  ((%k2 %sep) (prim bytes_at %j %ve))
+  (%good (prim and %ok (prim lt %vs %ve)))
+  (results (prim add %p 1) (prim sub (prim sub %ke %p) 2) (select %good %vs -1) %ve
+    (select (prim and %good (prim and %k2 (prim eq %sep 44))) (prim add %ve 1) -1)))

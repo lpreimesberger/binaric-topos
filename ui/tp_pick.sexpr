@@ -1,0 +1,14 @@
+; SPDX-FileCopyrightText: Copyright (c) 2026 Creative Artistic Technology (CAT) Camp, Lee Preimesberger
+; SPDX-License-Identifier: MIT
+; The values of %c link rows from row %a, as u32: %want 0 all, 1 cells without a package, 2 cells from a package.
+(program [] ((%rows bytes) (%a i64) (%c i64) (%cells bytes) (%want i64)) -> (bytes)
+  ((%i9 %r9)
+    (theta ((%i i64 0) (%r bytes #x""))
+      (%v (call @tp_u32 %rows (prim add (prim shl (prim add %a %i) 3) 4)))
+      (%fl (call @tp_u32 %cells (prim add (prim shl %v 5) 20)))
+      (%pk (select (prim eq (prim bitand %fl 2) 0) 1 2))
+      (%ok (prim and (prim lt %i %c) (prim or (prim eq %want 0) (prim eq %want %pk))))
+      (%w (call @tp_w32 %v))
+      (%i2 (prim add %i 1))
+      (results (prim lt %i2 %c) %i2 (select %ok (prim bytes_concat %r %w) %r))))
+  (results %r9))

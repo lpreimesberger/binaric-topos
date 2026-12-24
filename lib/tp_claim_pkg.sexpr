@@ -1,0 +1,10 @@
+; SPDX-FileCopyrightText: Copyright (c) 2026 Creative Artistic Technology (CAT) Camp, Lee Preimesberger
+; SPDX-License-Identifier: MIT
+; Gives cell %id to package %k (from 0) in flag bits 16 to 31 and sets bit 1, unless it has one: (cell table, true if new).
+(program [] ((%t buf) (%id i64) (%k i64)) -> (buf bool)
+  (%at (select (prim lt %id 0) -1 (prim add (prim shl %id 5) 20)))
+  ((%t1 %ok %w) (prim buf_read %t %at 4))
+  (%fl (call @tp_u32 %w 0))
+  (%new (prim and %ok (prim lt %fl 65536)))
+  (%t2 (call @tp_put32 %t1 (select %new %at -1) (prim bitor %fl (prim bitor 2 (prim shl (prim add %k 1) 16)))))
+  (results %t2 %new))

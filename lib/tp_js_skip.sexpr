@@ -1,0 +1,19 @@
+; SPDX-FileCopyrightText: Copyright (c) 2026 Creative Artistic Technology (CAT) Camp, Lee Preimesberger
+; SPDX-License-Identifier: MIT
+; The end of the JSON value at %p, or -1. Compact JSON only, as the compiler writes it.
+(program [] ((%j bytes) (%p i64)) -> (i64)
+  ((%i9 %d9 %q9 %r9)
+    (theta ((%i i64 %p) (%d i64 0) (%q bool false) (%r i64 -1))
+      ((%k %c) (prim bytes_at %j %i))
+      (%qt (prim eq %c 34))
+      (%out (prim not %q))
+      (%op (prim and %out (prim or (prim eq %c 123) (prim eq %c 91))))
+      (%cl (prim and %out (prim or (prim eq %c 125) (prim eq %c 93))))
+      (%top (prim eq %d 0))
+      (%before (prim and %out (prim and %top (prim or %cl (prim eq %c 44)))))
+      (%after (prim or (prim and %q (prim and %qt %top)) (prim and %cl (prim eq %d 1))))
+      (%stop (prim or (prim not %k) (prim or %before %after)))
+      (%esc (prim and %q (prim eq %c 92)))
+      (results (prim not %stop) (prim add %i (select %esc 2 1)) (prim add %d (select %op 1 (select %cl -1 0)))
+        (select %qt %out %q) (select (prim not %k) -1 (select %before %i (prim add %i 1))))))
+  (results %r9))

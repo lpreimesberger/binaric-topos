@@ -10,6 +10,8 @@ A native viewer for Binaric `.bnr` bundles, written in Binaric and drawn with
 
 ![The viewer showing a cell's source, with the cell index and its callers and callees](docs/images/viewer.png)
 
+![The graph around a cell: callers left, callees right, package cells and runtime contracts far right](docs/images/graph.png)
+
 ## Run it
 
 You need `binaric` and `binaric-ui`, built from Binaric `1616dda` or later.
@@ -28,10 +30,14 @@ The app can only see files under `--fs-root`.
 | `[` `]` | back, forward |
 | left, right | scroll long source lines |
 | `@name` in the source, or a name on the right | go to that cell |
+| `g`, or the Source and Graph tabs | switch between source and graph |
+| in the graph: arrows, Enter, click | move between cells and open one |
+| in the graph: `h` | show one or two hops of callers |
 | `o`, or the logo | open another file |
 
-**Working:** file picker, cell index and search, source, callers, callees, runtime contracts, hash checks, history.
-**Not yet:** signature checks, marking sealed package cells, the neighborhood graph, the bundle map, editing. The design is in
+**Working:** file picker, cell index and search, source, callers, callees, runtime contracts, hash checks, history, the graph
+around a cell, and marking cells that claim to come from a package.
+**Not yet:** signature checks (package claims show as unverified), the bundle map, editing. The design is in
 [docs/superpowers/specs](docs/superpowers/specs/2026-12-24-binaric-topos-design.md).
 
 | directory | contents |

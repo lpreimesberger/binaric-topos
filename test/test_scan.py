@@ -9,6 +9,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / 'tools/oracle'))
 import bnrdec as o
 NONE = 0xffffffff
+SEALED = []
 
 def contract_rows():
     b = bytes.fromhex((ROOT / 'lib/tp_contracts.sexpr').read_text().split('#x"')[1].split('"')[0]); n = struct.unpack_from('<I', b)[0]
@@ -23,13 +24,21 @@ def expect(b):
             P = o.obj(x)
             for n in P.nodes:
                 if 'target' in n and (c := ids.get(n['target'], NONE)) not in cs: cs.append(c)
-                if n['k'] in ('bedrock', 'periph'): us.append(ROWS.get(n['cid'], NONE))
+                if n['k'] in ('bedrock', 'periph'): us.append(ROWS.get(n['cid'], NONE)); fl |= 0 if n['cid'] in ROWS else 32
+                if n['k'] == 'chan_typed': us.append(65536 + n['op'])
                 if n['k'] == 'theta': fl |= 16
-        except Exception: fl |= 8; cs, us = [], []
+        except Exception: fl = fl & 4 | 8; cs, us = [], []
         callees.append(cs); uses.append(us); flags.append(fl)
     callers = [[i for i, cs in enumerate(callees) if j in cs] for j in range(len(idx))]
     dbg = json.loads(S[0x8006]) if 0x8006 in S else {}
     return callees, callers, uses, flags, [dbg.get(h.hex()) for h, _, _ in idx]
+
+def packages(b, ids):
+    """Per cell, the package@seq/license/author the compiler reports, or None. Only for undamaged bundles."""
+    with tempfile.NamedTemporaryFile(suffix='.bnr') as f:
+        f.write(b); f.flush(); r = subprocess.run(['binaric', 'bundle', 'inspect', f.name, '--graph-json'], capture_output=True, text=True, check=True)
+    og = {s['hash']: s.get('origin') for s in json.loads(r.stdout)['subgraphs']}
+    return [(lambda x: x and (x['package'], str(x['seq']), x['license'], x['author_fingerprint']))(og[h.hex()]) for h, _, _ in ids]
 
 def groups(b, n):
     v = struct.unpack(f'<{len(b) // 4}I', b); return [list(v[n + 1 + v[i]:n + 1 + v[i + 1]]) for i in range(n)]
@@ -46,7 +55,12 @@ def check(job):
     p, T = 0, []
     while p < len(raw): l = struct.unpack_from('<I', raw, p)[0]; T.append(raw[p + 4:p + 4 + l]); p += 4 + l
     recs = [struct.unpack_from('<8I', T[0], 32 * i) for i in range(n)]
-    got = [groups(x, n) for x in T[1:]] + [[r[5] & 28 for r in recs], [json.loads(b[r[6]:r[6] + r[7]]) if r[7] else None for r in recs]]
+    got = [groups(x, n) for x in T[1:4]] + [[r[5] & 60 for r in recs], [json.loads(b[r[6]:r[6] + r[7]]) if r[7] else None for r in recs]]
+    if not name.startswith('damaged'):
+        pk = [tuple(b[a:a + l].decode() for a, l in (struct.unpack_from('<II', T[4], 32 * k + 8 * i) for i in range(4))) for k in range(len(T[4]) // 32)]
+        gp, wp = [pk[(r[5] >> 16) - 1] if r[5] & 2 else None for r in recs], packages(b, o.bundle(b)[3])
+        if gp != wp: i = next(i for i in range(n) if gp[i] != wp[i]); return f'FAIL {name}: package of cell {i}: want {wp[i]} got {gp[i]}', t, want
+        SEALED.append(sum(x is not None for x in gp))
     for what, g, w in zip(('callees', 'callers', 'contracts', 'flags', 'debug names'), got, want):
         if g != w: i = next(i for i in range(n) if g[i] != w[i]); return f'FAIL {name} {engine}: {what} of cell {i}: want {str(w[i])[:200]} got {str(g[i])[:200]}', t, want
     return None, t, want
@@ -64,6 +78,6 @@ def main():
         jobs.append((f'damaged {k}', bytes(x), 'birc'))
     with ThreadPoolExecutor(min(8, max(1, (os.cpu_count() or 2) // 2))) as ex: res = list(ex.map(check, jobs))
     bad = [m for m, _, _ in res if m]; print('\n'.join(bad[:6])); fl = [f for _, _, w in res for f in w[3]]
-    print(f'{len(distinct)} distinct bundles, {len(jobs)} cases, {sum(len(c) for _, _, w in res for c in w[0])} calls, {sum(f & 4 > 0 for f in fl)} damaged and {sum(f & 8 > 0 for f in fl)} undecodable cells, {len(bad)} failures')
+    print(f'{len(distinct)} distinct bundles, {len(jobs)} cases, {sum(len(c) for _, _, w in res for c in w[0])} calls, {sum(f & 4 > 0 for f in fl)} damaged and {sum(f & 8 > 0 for f in fl)} undecodable cells, {sum(SEALED)} package cells, {len(bad)} failures')
     sys.exit(bool(bad))
-main()
+if __name__ == "__main__": main()

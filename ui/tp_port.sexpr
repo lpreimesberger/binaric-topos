@@ -1,0 +1,16 @@
+; SPDX-FileCopyrightText: Copyright (c) 2026 Creative Artistic Technology (CAT) Camp, Lee Preimesberger
+; SPDX-License-Identifier: MIT
+; A runtime contract of the graph: a tab with a pointed left edge.
+(program [] ((%b buf) (%c i64) (%x i64) (%y i64) (%w i64) (%h i64) (%nm bytes)) -> (buf i64)
+  (%l (prim sub %x (prim shr_u %w 1))) (%r (prim add %x (prim shr_u %w 1)))
+  (%t (prim sub %y (prim shr_u %h 1))) (%d (prim add %y (prim shr_u %h 1)))
+  (%co (call @tp_col 8))
+  (%k (prim add %l 8))
+  ((%b1 %c1) (call @cu_line %b %c %k %t %r %t 1 %co))
+  ((%b2 %c2) (call @cu_line %b1 %c1 %r %t %r %d 1 %co))
+  ((%b3 %c3) (call @cu_line %b2 %c2 %r %d %k %d 1 %co))
+  ((%b4 %c4) (call @cu_line %b3 %c3 %k %d %l %y 1 %co))
+  ((%b5 %c5) (call @cu_line %b4 %c4 %l %y %k %t 1 %co))
+  ((%b6 %c6) (call @tp_lbl %b5 %c5 (prim add %l 13) (prim add %t 2) (prim sub %w 15) 13 0 10 8 %nm))
+  ((%b7 %c7) (call @tp_lbl %b6 %c6 (prim add %l 13) (prim add %t 14) (prim sub %w 15) 12 0 9 9 (prim str_as_bytes "RUNTIME")))
+  (results %b7 %c7))

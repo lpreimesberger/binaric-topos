@@ -1,0 +1,25 @@
+; SPDX-FileCopyrightText: Copyright (c) 2026 Creative Artistic Technology (CAT) Camp, Lee Preimesberger
+; SPDX-License-Identifier: MIT
+; The nearest cell to graph row %from in a direction (3 up, 4 down, 5 left, 6 right), or %from. Drifting sideways costs
+; double. Runtime tabs and counts are skipped.
+(program [] ((%hood bytes) (%from i64) (%dir i64)) -> (i64)
+  (%n (prim shr_u (prim bytes_len %hood) 5))
+  (%fx (call @tp_u32 %hood (prim add (prim shl %from 5) 8)))
+  (%fy (call @tp_u32 %hood (prim add (prim shl %from 5) 12)))
+  (%flat (prim lt 4 %dir))
+  (%neg (prim or (prim eq %dir 3) (prim eq %dir 5)))
+  ((%i9 %r9 %s9)
+    (theta ((%i i64 0) (%r i64 %from) (%best i64 1000000))
+      (%o (prim shl %i 5))
+      (%k (call @tp_u32 %hood %o))
+      (%x (call @tp_u32 %hood (prim add %o 8))) (%y (call @tp_u32 %hood (prim add %o 12)))
+      (%dx (prim sub %x %fx)) (%dy (prim sub %y %fy))
+      (%a0 (select %flat %dx %dy))
+      (%c0 (select %flat %dy %dx))
+      (%al (select %neg (prim sub 0 %a0) %a0))
+      (%ac (select (prim lt %c0 0) (prim sub 0 %c0) %c0))
+      (%sc (prim add %al (prim shl %ac 1)))
+      (%ok (prim and (prim and (prim lt %i %n) (prim lt %k 4)) (prim and (prim lt 0 %al) (prim lt %sc %best))))
+      (%i2 (prim add %i 1))
+      (results (prim lt %i2 %n) %i2 (select %ok %i %r) (select %ok %sc %best))))
+  (results %r9))

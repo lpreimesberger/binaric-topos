@@ -35,7 +35,14 @@
             (%reg (prim eq %sec 1))
             (%base (call @tp_u32 (select %reg %rb %nb) (prim shl %a8 (select %reg 2 3))))
             (%in (prim lt %a8 (select %reg %nr %nn)))
-            (results %sec (select (prim and %in (prim lt -1 %base)) (prim add %base %b8) -1) %t))
+            ; A port past the last one must not name the next node's slot.
+            (%nx0 (call @tp_u32 %rb (prim add (prim shl %a8 2) 4)))
+            (%n0 (call @tp_u32 %nb 0))
+            (%rend (select (prim lt (prim add %a8 1) %nr) %nx0 (select (prim lt 0 %nn) %n0 %total)))
+            (%nc (call @tp_u32 %nb (prim add (prim shl %a8 3) 4)))
+            (%end (select %reg %rend (prim add %base %nc)))
+            (%at (prim add %base %b8))
+            (results %sec (select (prim and %in (prim and (prim lt -1 %base) (prim lt %at %end))) %at -1) %t))
           (else
             (%set (prim and (prim not %key) (prim and %ck (prim and (prim lt -1 %slot) (prim not %x9)))))
             (%at (select (prim and %set (prim lt %slot %total)) (prim shl %slot 3) -1))

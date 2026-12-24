@@ -1,0 +1,27 @@
+; SPDX-FileCopyrightText: Copyright (c) 2026 Creative Artistic Technology (CAT) Camp, Lee Preimesberger
+; SPDX-License-Identifier: MIT
+; A package cell of the graph: plate, lock, name, package and badge. %hot is hover or cursor.
+(program [] ((%b buf) (%c i64) (%x i64) (%y i64) (%w i64) (%h i64) (%hot bool) (%nm bytes) (%pkg bytes)) -> (buf i64)
+  (%l (prim sub %x (prim shr_u %w 1)))
+  (%t (prim sub %y (prim shr_u %h 1)))
+  (%small (prim lt %h 60))
+  (%edge (call @tp_col (select %hot 10 13)))
+  ((%b1 %c1) (call @tp_box %b %c %l %t %w %h 6 3))
+  ((%b2 %c2) (call @cu_border %b1 %c1 %l %t %w %h 6 (select %hot 2 1) %edge))
+  (%co (call @tp_col 12))
+  (%ly (prim add %t (select %small 17 15)))
+  ((%b3 %c3) (call @cu_border %b2 %c2 (prim add %l 11) (prim sub %ly 6) 7 10 3 1 %co))
+  ((%b4 %c4) (call @tp_box %b3 %c3 (prim add %l 9) %ly 11 8 1 12))
+  (%tx (prim add %l 26))
+  (%tw (prim sub %w 30))
+  ((%b5 %c5) (call @tp_lbl %b4 %c4 %tx (prim add %t (select %small 5 7)) %tw 15 0 11 7 %nm))
+  ((%b9 %c9)
+    (if %small
+      (then ((%p %q) (call @tp_lbl %b5 %c5 %tx (prim add %t 20) %tw 14 0 10 11 (prim str_as_bytes "UNVERIFIED"))) (results %p %q))
+      (else
+        ((%p %q) (call @tp_lbl %b5 %c5 %tx (prim add %t 23) %tw 14 0 10 9 %pkg))
+        (%am (call @tp_col 11))
+        ((%p1 %q1) (call @cu_border %p %q %tx (prim add %t 42) 72 17 2 1 %am))
+        ((%p2 %q2) (call @tp_lbl %p1 %q1 %tx (prim add %t 42) 72 17 1 10 11 (prim str_as_bytes "UNVERIFIED")))
+        (results %p2 %q2))))
+  (results %b9 %c9))

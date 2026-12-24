@@ -1,0 +1,34 @@
+; SPDX-FileCopyrightText: Copyright (c) 2026 Creative Artistic Technology (CAT) Camp, Lee Preimesberger
+; SPDX-License-Identifier: MIT
+; Test driver: for every cell of bundle %path, writes the graph rows and the drawn 1280 by 720 frame to %dst, each after
+; its u32 length. A frame that did not fit is written empty.
+(program [io fs] ((%root (cap fs_root)) (%out (cap stdout)) (%path str) (%dst str)) -> ((cap fs_root) (cap stdout))
+  ((%r1 %rok %f %re) (call @tp_read_file %root (prim str_as_bytes %path)))
+  ((%sok %sc %so %sec) (call @tp_sections %f))
+  ((%ok %code %off %n %cells) (call @tp_cells %f %sec))
+  ((%t %ce %ca %us) (call @tp_scan %f %sec %n %cells))
+  ((%tb %pk) (call @tp_prov %f %sec %n %t %ce))
+  (%z (call @tp_zeros 128))
+  (%s0 (prim buf_freeze %z))
+  (%s1 (call @tp_ss %s0 1 1280)) (%s2 (call @tp_ss %s1 2 720)) (%s3 (call @tp_ss %s2 17 1)) (%s4 (call @tp_ss %s3 0 1))
+  ((%r2 %op) (bedrock fs_open %r1 (prim str_as_bytes %dst) 14))
+  (%wrote
+    (match %op
+      (arm 0 (%h)
+        ((%i9 %h9)
+          (theta ((%i i64 0) (%hh (cap file) %h))
+            (%s (call @tp_ss %s4 5 %i))
+            (%rows (call @tp_rows %ca %ce %us %n %i))
+            (%hood (call @tp_hood %s %tb %ca %rows %n))
+            ((%fk %fr) (call @tp_draw_viewer %s %f %n %tb %ce %ca #x"" #x"" #x"" #x"" %rows #x"" %hood %pk))
+            (%fb (select %fk %fr #x""))
+            (%lh (call @tp_w32 (prim bytes_len %hood)))
+            (%lf (call @tp_w32 (prim bytes_len %fb)))
+            ((%h2 %wk %wn) (bedrock fs_write %hh (prim bytes_concat %lh %hood %lf %fb)))
+            (%i2 (prim add %i 1))
+            (results (prim lt %i2 %n) %i2 %h2)))
+        ((%ck %cx) (bedrock fs_close/2 %h9))
+        (results %i9))
+      (arm 1 (%e) (results (prim sub 0 %e)))))
+  (%o2 (bedrock stdout_write %out (prim i64_to_str %wrote)))
+  (results %r2 %o2))

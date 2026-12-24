@@ -108,6 +108,8 @@ def region(r,P,parent):
         c=r.u32(); n['io']=r.p; n['in']=[edge(0,rank,i) for i in range(c)]
         ids.append(nid)
     g['nodes']=ids; c=r.u32(); assert c==len(g['results']); g['eo']=r.p; g['res']=[edge(1,i,0) for i in range(c)]
+    for e in g['res']+[e for i in ids for e in P.nodes[i]['in']]:  # highest port used, for contracts we do not know
+        if e[0]=='n': P.nodes[e[1]]['mp']=max(P.nodes[e[1]].get('mp',0),e[2])
     return rid
 TAG=b'binaric-rvsdg-v0.13'
 def obj(b):
@@ -176,7 +178,7 @@ def nout(n,ops):
     if n['k']=='const': return 1
     if n['k']=='spawn': return 2
     if n['k']=='chan_typed': return CHAR.get(n['op']) or {3:3,4:4}[n['op']]-(linear(n['msg']) and {3:1,4:2}[n['op']])
-    return ops[n.get('op') or n['cid']][1]
+    return ops.get(n.get('op') or n['cid'],(0,n.get('mp',0)+1))[1]
 def esc(b):
     o='"'
     for c in b.decode():
@@ -207,8 +209,8 @@ def show(P,known,dbg,ops):
             t,x=n['lit']; s=[f'i64 {x}',f"bool {'true' if x else 'false'}"][t] if t<2 else 'str '+esc(x) if t==2 else f'bytes #x"{x.hex()}"'
             e=f'(const {s})'
         elif k=='prim': e=f"(prim {n['op']} {a})"
-        elif k=='bedrock': e=f"(bedrock {ops[n['cid']][0]}{sa})"
-        elif k=='periph': e=f"(periph {ops[n['cid']][0]} {n['param']} {a})"
+        elif k=='bedrock': e=f"(bedrock {ops.get(n['cid'],(n['cid'],))[0]}{sa})"
+        elif k=='periph': e=f"(periph {ops.get(n['cid'],(n['cid'],))[0]} {n['param']} {a})"
         elif k=='seq': e=f'(seq {a})'
         elif k=='inject': e=f"(inject {fty(n['sum'])} {n['tag']}{sa})"
         elif k=='call': e=f"(call {tgt(n['target'])} {feff(n['eff'])} ({ftys(n['at'])}) -> ({ftys(n['out'])}){sa})"

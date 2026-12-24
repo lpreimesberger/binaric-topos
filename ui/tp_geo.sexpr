@@ -6,6 +6,6 @@
   (%h (call @tp_sg %s 2))
   ((%k0 %a) (prim div_s (prim sub %h 122) 22))
   ((%k1 %b) (prim div_s (prim sub %h 118) 18))
-  ((%k2 %c) (prim div_s (prim sub %h 220) 22))
+  ((%k2 %c) (prim div_s (prim sub %h 242) 22))
   ((%k3 %d) (prim div_s (prim sub %h 134) 26))
   (results (prim sub %w 300) (select (prim lt %a 1) 1 %a) (select (prim lt %b 1) 1 %b) (select (prim lt %c 1) 1 %c) (select (prim lt %d 1) 1 %d)))

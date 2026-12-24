@@ -1,0 +1,23 @@
+; SPDX-FileCopyrightText: Copyright (c) 2026 Creative Artistic Technology (CAT) Camp, Lee Preimesberger
+; SPDX-License-Identifier: MIT
+; An edge from (%x1 %y1) right to (%x2 %y2) with its corner halfway: across, down or up, across. %arrow adds a head.
+(program [] ((%b buf) (%c i64) (%x1 i64) (%y1 i64) (%x2 i64) (%y2 i64) (%on i64) (%per i64) (%ci i64) (%arrow bool)) -> (buf i64)
+  (%mx (prim shr_s (prim add %x1 %x2) 1))
+  (%up (prim lt %y2 %y1))
+  (%lo (select %up %y2 %y1))
+  (%dy (select %up (prim sub %y1 %y2) (prim sub %y2 %y1)))
+  ((%b1 %c1) (call @tp_dash %b %c %x1 %y1 (prim sub %mx %x1) false %on %per %ci))
+  ((%b2 %c2) (call @tp_dash %b1 %c1 %mx %lo (select (prim eq %dy 0) 0 (prim add %dy 1)) true %on %per %ci))
+  ((%b3 %c3) (call @tp_dash %b2 %c2 %mx %y2 (prim sub %x2 %mx) false %on %per %ci))
+  ((%i9 %b9 %c9)
+    (theta ((%i i64 0) (%bb buf %b3) (%cc i64 %c3))
+      ((%p %q)
+        (if %arrow
+          (then
+            (%r (prim sub 3 %i))
+            ((%p1 %q1) (call @tp_box %bb %cc (prim add (prim sub %x2 8) (prim shl %i 1)) (prim sub %y2 %r) 2 (prim add (prim shl %r 1) 1) 0 %ci))
+            (results %p1 %q1))
+          (else (results %bb %cc))))
+      (%i2 (prim add %i 1))
+      (results (prim and %arrow (prim lt %i2 4)) %i2 %p %q)))
+  (results %b9 %c9))

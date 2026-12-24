@@ -1,0 +1,29 @@
+; SPDX-FileCopyrightText: Copyright (c) 2026 Creative Artistic Technology (CAT) Camp, Lee Preimesberger
+; SPDX-License-Identifier: MIT
+; Spreads graph items evenly down a column: rows of eight u32, namely kind, value, centre x, centre y, width, height,
+; compact, column. Runtime tabs and the right column's count go at %rx. Kinds: 0 open cell, 1 cell, 2 distant cell,
+; 3 package cell, 4 runtime contract, 5 count of hidden items.
+(program [] ((%items bytes) (%hid i64) (%col i64) (%x i64) (%rx i64) (%top i64) (%bot i64)) -> (bytes)
+  (%m (call @tp_w64 (prim bitor 5 (prim shl %hid 32))))
+  (%all (select (prim lt 0 %hid) (prim bytes_concat %items %m) %items))
+  (%n (prim shr_u (prim bytes_len %all) 3))
+  (%span (prim sub %bot %top))
+  (%tight (prim lt %span (prim mul %n 96)))
+  (%many (prim lt 4 %n))
+  ((%i9 %r9)
+    (theta ((%i i64 0) (%r bytes #x""))
+      (%k (call @tp_u32 %all (prim shl %i 3)))
+      (%v (call @tp_u32 %all (prim add (prim shl %i 3) 4)))
+      ((%dk %dy) (prim div_s (prim mul %span (prim add (prim shl %i 1) 1)) (prim shl %n 1)))
+      (%hex (select (prim eq %k 0) 88 (select (prim eq %k 2) 36 (select %tight 40 56))))
+      (%w (select (prim lt %k 3) %hex (select (prim eq %k 3) 116 110)))
+      (%h (select (prim lt %k 3) %hex (select (prim eq %k 3) (select %many 40 68) 28)))
+      (%cx (select (prim or (prim eq %k 4) (prim and (prim eq %k 5) (prim eq %col 4))) %rx %x))
+      (%cp (select (prim or (prim and (prim eq %k 1) %tight) (prim and (prim eq %k 3) %many)) 1 0))
+      (%a (call @tp_w64 (prim bitor %k (prim shl %v 32))))
+      (%b (call @tp_w64 (prim bitor %cx (prim shl (prim add %top %dy) 32))))
+      (%c (call @tp_w64 (prim bitor %w (prim shl %h 32))))
+      (%d (call @tp_w64 (prim bitor %cp (prim shl %col 32))))
+      (%i2 (prim add %i 1))
+      (results (prim lt %i2 %n) %i2 (select (prim lt %i %n) (prim bytes_concat %r %a %b %c %d) %r))))
+  (results %r9))

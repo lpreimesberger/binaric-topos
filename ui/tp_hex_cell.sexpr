@@ -1,0 +1,18 @@
+; SPDX-FileCopyrightText: Copyright (c) 2026 Creative Artistic Technology (CAT) Camp, Lee Preimesberger
+; SPDX-License-Identifier: MIT
+; A cell of the graph: hexagon, inner hexagon, spokes, an outer ring for roots.
+(program [] ((%b buf) (%c i64) (%x i64) (%y i64) (%r i64) (%lw i64) (%ci i64) (%root bool)) -> (buf i64)
+  (%col (call @tp_col %ci))
+  (%dim (prim bitor (prim bitand %col 4294967040) 90))
+  (%u (prim shr_u (prim add (prim mul %r 887) 512) 10))
+  (%v (prim shr_u %r 1))
+  ((%b1 %c1) (call @cu_line %b %c %x (prim sub %y %r) %x (prim add %y %r) 1 %dim))
+  ((%b2 %c2) (call @cu_line %b1 %c1 (prim sub %x %u) (prim sub %y %v) (prim add %x %u) (prim add %y %v) 1 %dim))
+  ((%b3 %c3) (call @cu_line %b2 %c2 (prim sub %x %u) (prim add %y %v) (prim add %x %u) (prim sub %y %v) 1 %dim))
+  ((%b4 %c4) (call @tp_hexagon %b3 %c3 %x %y (prim shr_u (prim mul %r 635) 10) 1 %dim))
+  ((%b5 %c5) (call @tp_hexagon %b4 %c4 %x %y %r %lw %col))
+  ((%b6 %c6)
+    (if %root
+      (then ((%p %q) (call @tp_hexagon %b5 %c5 %x %y (prim add %r 5) 1 %dim)) (results %p %q))
+      (else (results %b5 %c5))))
+  (results %b6 %c6))

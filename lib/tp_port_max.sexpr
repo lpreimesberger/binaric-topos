@@ -1,0 +1,33 @@
+; SPDX-FileCopyrightText: Copyright (c) 2026 Creative Artistic Technology (CAT) Camp, Lee Preimesberger
+; SPDX-License-Identifier: MIT
+; One more than the highest output port of node %id that anything uses, at least 1: a guess at its output count.
+(program [] ((%b bytes) (%nn i64) (%rt bytes) (%nt bytes) (%id i64)) -> (i64)
+  (%rg (call @tp_u32 %nt (prim add (prim shl %id 5) 4)))
+  ; The node's rank is how many nodes of its region come before it.
+  ((%i9 %rank)
+    (theta ((%i i64 0) (%k i64 0))
+      (%r (call @tp_u32 %nt (prim add (prim shl %i 5) 4)))
+      (results (prim lt (prim add %i 1) %id) (prim add %i 1) (prim add %k (select (prim and (prim lt %i %id) (prim eq %r %rg)) 1 0)))))
+  (%rr (prim shl %rg 5))
+  (%eo (call @tp_u32 %rt (prim add %rr 20)))
+  (%rc (call @tp_u32 %b (prim sub %eo 4)))
+  ; Step nn stands for the region's results.
+  ((%j9 %m9)
+    (theta ((%j i64 %id) (%m i64 0))
+      (%res (prim eq %j %nn))
+      (%r (call @tp_u32 %nt (prim add (prim shl %j 5) 4)))
+      (%io (call @tp_u32 %nt (prim add (prim shl %j 5) 12)))
+      (%ic (call @tp_u32 %nt (prim add (prim shl %j 5) 16)))
+      (%o (select %res %eo %io))
+      (%c (select %res %rc (select (prim eq %r %rg) %ic 0)))
+      ((%e9 %m2)
+        (theta ((%e i64 0) (%x i64 %m))
+          (%q (prim add %o (prim mul %e 14)))
+          ((%k %sk) (prim bytes_at %b %q))
+          (%si (call @tp_u32 %b (prim add %q 1)))
+          (%sp (call @tp_u16 %b (prim add %q 5)))
+          (%hit (prim and (prim lt %e %c) (prim and (prim eq %sk 1) (prim and (prim eq %si %rank) (prim lt %x %sp)))))
+          (%e2 (prim add %e 1))
+          (results (prim lt %e2 %c) %e2 (select %hit %sp %x))))
+      (results (prim lt %j %nn) (prim add %j 1) %m2)))
+  (results (prim add %m9 1)))

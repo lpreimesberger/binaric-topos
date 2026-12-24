@@ -1,7 +1,7 @@
 ; SPDX-FileCopyrightText: Copyright (c) 2026 Creative Artistic Technology (CAT) Camp, Lee Preimesberger
 ; SPDX-License-Identifier: MIT
 ; Topos palette (Astrogation) as RGBA: 0 bg, 1 bar, 2 panel, 3 raised, 4 selected, 5 divider, 6 border, 7 text, 8 text-2,
-; 9 muted, 10 focus cyan, 11 amber, 12 coral, 13 red, 14 violet, 15 green, 16 mint, 17 comment, 18 decor.
+; 9 muted, 10 focus cyan, 11 amber, 12 coral, 13 red, 14 violet, 15 green, 16 mint, 17 comment, 18 decor, 19 distant cell.
 (program [] ((%i i64)) -> (i64)
-  (%v (call @tp_u32 #x"ff0e0905ff130c07ff110b06ff20150aff33240dff3a2815ff503a1fffeee3cfffc6b79fffa39178ffffe03bff47b5ffff958affff6a5affffff9bc5ffa8f05bffb0e37fff98876eff8a765b" (prim shl %i 2)))
+  (%v (call @tp_u32 #x"ff0e0905ff130c07ff110b06ff20150aff33240dff3a2815ff503a1fffeee3cfffc6b79fffa39178ffffe03bff47b5ffff958affff6a5affffff9bc5ffa8f05bffb0e37fff98876eff8a765bff604a2a" (prim shl %i 2)))
   (results %v))

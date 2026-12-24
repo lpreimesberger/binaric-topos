@@ -1,10 +1,12 @@
 ; SPDX-FileCopyrightText: Copyright (c) 2026 Creative Artistic Technology (CAT) Camp, Lee Preimesberger
 ; SPDX-License-Identifier: MIT
-; The surface name of contract row %i.
+; The surface name of contract row %i, or of typed channel operation %i - 65536.
 (program [] ((%i i64)) -> (bytes)
   (%t (call @tp_contracts))
   (%r (prim add 4 (prim mul %i 28)))
   (%o (call @tp_u32 %t (prim add %r 8)))
   (%l (call @tp_u32 %t (prim add %r 12)))
   ((%k %n) (prim bytes_slice %t %o %l))
-  (results (select %k %n (prim str_as_bytes "newer than this app"))))
+  (%typed (prim and (prim lt 65535 %i) (prim lt %i 65552)))
+  (%w (call @tp_word (prim add 160 (prim bitand %i 15))))
+  (results (select %typed %w (select %k %n (prim str_as_bytes "newer than this app")))))

@@ -1,0 +1,18 @@
+; SPDX-FileCopyrightText: Copyright (c) 2026 Creative Artistic Technology (CAT) Camp, Lee Preimesberger
+; SPDX-License-Identifier: MIT
+; A straight 1 px line %l long, across or down, drawn as dashes of %on px every %per px. %on = %per is solid.
+(program [] ((%b buf) (%c i64) (%x i64) (%y i64) (%l i64) (%down bool) (%on i64) (%per i64) (%ci i64)) -> (buf i64)
+  (%solid (prim eq %on %per))
+  ((%i9 %b9 %c9)
+    (theta ((%i i64 0) (%bb buf %b) (%cc i64 %c))
+      (%left (prim sub %l %i))
+      (%d (select (prim or %solid (prim lt %left %on)) %left %on))
+      ((%p %q)
+        (if (prim lt 0 %d)
+          (then
+            ((%p1 %q1) (call @tp_box %bb %cc (select %down %x (prim add %x %i)) (select %down (prim add %y %i) %y) (select %down 1 %d) (select %down %d 1) 0 %ci))
+            (results %p1 %q1))
+          (else (results %bb %cc))))
+      (%i2 (prim add %i %per))
+      (results (prim and (prim not %solid) (prim lt %i2 %l)) %i2 %p %q)))
+  (results %b9 %c9))

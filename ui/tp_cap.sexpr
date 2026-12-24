@@ -1,0 +1,14 @@
+; SPDX-FileCopyrightText: Copyright (c) 2026 Creative Artistic Technology (CAT) Camp, Lee Preimesberger
+; SPDX-License-Identifier: MIT
+; At most %max graph items (kind u32, value u32) from u32 list %l, and how many are left out. When some are, one slot
+; is kept free for the "+n more" item.
+(program [] ((%l bytes) (%kind i64) (%max i64)) -> (bytes i64)
+  (%n (prim shr_u (prim bytes_len %l) 2))
+  (%show (select (prim lt %max %n) (prim sub %max 1) %n))
+  ((%i9 %r9)
+    (theta ((%i i64 0) (%r bytes #x""))
+      (%v (call @tp_u32 %l (prim shl %i 2)))
+      (%w (call @tp_w64 (prim bitor %kind (prim shl %v 32))))
+      (%i2 (prim add %i 1))
+      (results (prim lt %i2 %show) %i2 (select (prim lt %i %show) (prim bytes_concat %r %w) %r))))
+  (results %r9 (prim sub %n %show)))

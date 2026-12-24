@@ -1,0 +1,39 @@
+; SPDX-FileCopyrightText: Copyright (c) 2026 Creative Artistic Technology (CAT) Camp, Lee Preimesberger
+; SPDX-License-Identifier: MIT
+; Reads a package record or a cell's origin, the object at %p: (package row, offset of root_hashes or -1).
+; The row is eight u32: offset and length of name, sequence, license and author fingerprint, each 0 when absent.
+(program [] ((%j bytes) (%p i64)) -> (bytes i64)
+  (%z (call @tp_zeros 32))
+  ((%m9 %rh9 %b9)
+    (theta ((%m i64 (prim add %p 1)) (%rh i64 -1) (%b buf %z))
+      ((%ks %kl %vs %ve %nx) (call @tp_js_member %j %m))
+      ((%k %key) (prim bytes_slice %j %ks %kl))
+      (%au (prim bytes_eq %key (prim str_as_bytes "author")))
+      ; The fingerprint of a record sits inside its author object.
+      ((%as %ae)
+        (if (prim and %au (prim lt 0 %vs))
+          (then
+            ((%q9 %s9 %e9)
+              (theta ((%q i64 (prim add %vs 1)) (%s i64 0) (%e i64 0))
+                ((%k2s %k2l %v2s %v2e %n2) (call @tp_js_member %j %q))
+                ((%k2 %key2) (prim bytes_slice %j %k2s %k2l))
+                (%hit (prim and (prim lt 0 %v2s) (prim bytes_eq %key2 (prim str_as_bytes "pubkey_sha256"))))
+                (results (prim and (prim not %hit) (prim lt 0 %n2)) %n2 (select %hit %v2s 0) (select %hit %v2e 0))))
+            (results %s9 %e9))
+          (else (results %vs %ve))))
+      (%nm (prim or (prim bytes_eq %key (prim str_as_bytes "name")) (prim bytes_eq %key (prim str_as_bytes "package"))))
+      (%fp (prim or %au (prim bytes_eq %key (prim str_as_bytes "author_fingerprint"))))
+      (%slot (select %nm 0 (select (prim bytes_eq %key (prim str_as_bytes "seq")) 1
+        (select (prim bytes_eq %key (prim str_as_bytes "license")) 2 (select %fp 3 -1)))))
+      ((%k3 %c0) (prim bytes_at %j %as))
+      (%str (prim eq %c0 34))
+      (%o (select %str (prim add %as 1) %as))
+      (%l (prim sub (prim sub %ae %as) (select %str 2 0)))
+      (%w (call @tp_w64 (prim bitor %o (prim shl %l 32))))
+      (%good (prim and (prim lt 0 %as) (prim and (prim lt -1 %slot) (prim lt -1 %l))))
+      ((%b2 %wk) (prim buf_write %b (select %good (prim shl %slot 3) -1) %w))
+      (%isr (prim and (prim lt 0 %vs) (prim bytes_eq %key (prim str_as_bytes "root_hashes"))))
+      (results (prim lt 0 %nx) %nx (select %isr %vs %rh) %b2)))
+  (%r (prim buf_freeze %b9))
+  ((%k %row) (prim bytes_slice %r 0 32))
+  (results %row %rh9))

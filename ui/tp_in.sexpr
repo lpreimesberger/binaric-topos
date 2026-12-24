@@ -1,0 +1,11 @@
+; SPDX-FileCopyrightText: Copyright (c) 2026 Creative Artistic Technology (CAT) Camp, Lee Preimesberger
+; SPDX-License-Identifier: MIT
+; Whether u32 list %l, from entry %a up to %z, holds %v.
+(program [] ((%l bytes) (%a i64) (%z i64) (%v i64)) -> (bool)
+  ((%i9 %h9)
+    (theta ((%i i64 %a) (%h bool false))
+      (%x (call @tp_u32 %l (prim shl %i 2)))
+      (%e (prim and (prim lt %i %z) (prim eq %x %v)))
+      (%i2 (prim add %i 1))
+      (results (prim and (prim not %e) (prim lt %i2 %z)) %i2 %e)))
+  (results %h9))
