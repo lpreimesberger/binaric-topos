@@ -39,7 +39,9 @@ def reload(d, name, before, after, events, more=[]):
     p = subprocess.Popen(command(f, events + typ('e') + NONE * 8000 + more, png), stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True)
     asked = wait(lambda: p.poll() is not None or (f / 'request').exists()) and p.poll() is None
     for s in (after / 'src').iterdir():
-        if s.read_bytes() != (f / 'src' / s.name).read_bytes(): replace(s, f / 'src' / s.name)
+        if not (f / 'src' / s.name).exists() or s.read_bytes() != (f / 'src' / s.name).read_bytes(): replace(s, f / 'src' / s.name)
+    for s in (f / 'src').iterdir():
+        if not (after / 'src' / s.name).exists(): s.unlink()
     replace(after / 'current.bnr', f / 'current.bnr'); replace(after / 'status', f / 'status'); early = p.poll() is None
     err = p.communicate(timeout=120)[1]; want(f'{name}: reload', asked and early and p.returncode == 0, f'asked {asked}, changed in time {early}, {err}')
     return png.read_bytes() if png.exists() else b''
@@ -50,8 +52,12 @@ def states(d):
     def run(what):
         p = subprocess.Popen([TOOL, str(d / 'app.bnr'), '--no-viewer'], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True); p.stdout.readline(); p.stdout.readline(); p.send_signal(signal.SIGTERM); p.communicate(timeout=60)
         S[what] = d / f'{what}.state'; shutil.copytree(e, S[what])
-    run('base'); pad = e / 'src/pad2.sexpr'; was = pad.read_text(); iso = e / 'src/iso_time.sexpr'; iso0 = iso.read_text()
+    def rename(a, b): subprocess.run([TOOL, 'rename', str(e), a, b], check=True, capture_output=True)
+    run('base'); rename('pad2', 'util/two'); run('moved'); rename('util/two', 'pad2')
+    pad = e / 'src/pad2.sexpr'; was = pad.read_text(); iso = e / 'src/iso_time.sexpr'; iso0 = iso.read_text()
     good = '; two digits — é\n' + was.replace('"0"', '"_"'); pad.write_text(good); run('good')
+    rename('pad2', 'util/two'); run('moved edited'); rename('util/two', 'pad2')
+    sep = e / 'src/util%2fsep.sexpr'; sep.write_text('(program [] () -> (str)\n  (results "_"))\n'); run('idle'); pad.write_text('(program [] ((%n i64)) -> (str)\n  (%s (call @util/sep))\n  (results %s))\n'); run('added'); sep.write_text('('); run('added bad'); sep.unlink()
     pad.write_text(good.replace('prim lt', 'prim not')); run('bad'); pad.write_text('; more\n' * 60 + good.replace('prim lt', 'prim not')); run('far')
     pad.write_text('(program [] ((%x i64) (%y i64)) -> (str)\n  (%s (prim i64_to_str %x))\n  (results %s))\n'); run('callers')
     pad.write_text(was)
@@ -71,6 +77,8 @@ def screens(d, S):
         for pane in 'gm': s(f'good {pane}', 'good', PAD + typ(pane)); s(f'bad {pane}', 'bad', PAD + typ(pane))
         r('base to good', 'base', 'good', PAD); r('good to bad', 'good', 'bad', PAD); r('bad to good', 'bad', 'good', PAD); r('good to base', 'good', 'base', PAD); r('good to far', 'good', 'far', PAD)
         r('graph', 'base', 'good', PAD + typ('g')); r('map', 'base', 'good', PAD + typ('m')); r('map to bad', 'good', 'bad', PAD + typ('m')); r('gone', 'base', 'unused', PAD)
+        s('moved two', 'moved', goto('util/two')); r('follows a rename', 'base', 'moved', PAD); r('renamed and edited at once', 'base', 'moved edited', PAD)
+        s('sep', 'added', goto('util/sep')); r('a new cell arrives', 'base', 'added', PAD, goto('util/sep')[1:]); s('sep bad', 'added bad', goto('util/sep'))
         two = goto('iso_time') + goto('pad2'); s('history', 'good', two + typ('[')); r('history kept', 'base', 'good', two, typ('['))
         s('forward', 'good', two + typ('[]')); r('forward kept', 'base', 'good', two + typ('['), typ(']'))
         s('jump', 'far', NONE + click(500, 65)); s('jump from map', 'far', NONE + typ('m') + click(500, 65)); s('jump in graph', 'bad', PAD + typ('g') + click(500, 65)); s('bad tab', 'bad', PAD + typ('g') + click(270, 65))
@@ -78,8 +86,8 @@ def screens(d, S):
         s('small', 'bad', PAD + [{'kind': 'resized', 'w': 600, 'h': 300}]); s('tiny', 'bad', PAD + [{'kind': 'resized', 'w': 60, 'h': 40}]); s('sideways', 'good', PAD + [key('ArrowRight')] * 2 )
         img = {k: f.result() for k, f in go.items()}
     for a, b in [('base to good', 'good pad2'), ('good to bad', 'bad pad2'), ('bad to good', 'good pad2'), ('good to base', 'base pad2'), ('good to far', 'jump'), ('graph', 'good g'), ('map', 'good m'), ('map to bad', 'bad m'), ('history kept', 'history'), ('forward kept', 'forward'),
-                 ('jump', 'jump from map'), ('jump in graph', 'bad tab'), ('no picker', 'good pad2'), ('no picker by click', 'good pad2')]: want(f'"{a}" looks like "{b}"', img[a] == img[b])
-    for a, b in [('base pad2', 'good pad2'), ('good pad2', 'bad pad2'), ('good start', 'base start'), ('far start', 'jump'), ('history', 'forward'), ('far pad2', 'jump'), ('good g', 'bad g'), ('good m', 'bad m'), ('gone', 'base pad2'), ('callers iso', 'callers start'), ('sideways', 'good pad2')]: want(f'"{a}" differs from "{b}"', img[a] != img[b])
+                 ('follows a rename', 'moved two'), ('a new cell arrives', 'sep'), ('jump', 'jump from map'), ('jump in graph', 'bad tab'), ('no picker', 'good pad2'), ('no picker by click', 'good pad2')]: want(f'"{a}" looks like "{b}"', img[a] == img[b])
+    for a, b in [('base pad2', 'good pad2'), ('good pad2', 'bad pad2'), ('good start', 'base start'), ('far start', 'jump'), ('renamed and edited at once', 'base pad2'), ('moved two', 'base pad2'), ('sep', 'added pad2'), ('sep', 'sep bad'), ('idle pad2', 'good pad2'), ('history', 'forward'), ('far pad2', 'jump'), ('good g', 'bad g'), ('good m', 'bad m'), ('gone', 'base pad2'), ('callers iso', 'callers start'), ('sideways', 'good pad2')]: want(f'"{a}" differs from "{b}"', img[a] != img[b])
     # The rest needs the pictures of a few folders that are damaged or carry a note.
     plain = d / 'plain'; plain.mkdir(); shutil.copy(FIX, plain / 'current.bnr'); picker = shot(d, 'plain', plain, NONE)
     for i, junk in enumerate([b'', b'\n' * 5, b'topos-edit 1\nx\n', os.urandom(3000), b'topos-edit 2']):
@@ -102,8 +110,11 @@ def facts(S):
     for st in S:
         have = {h.hex() for h, _, _ in o.bundle((S[st] / 'current.bnr').read_bytes())[3]}; base = {h.hex() for h, _, _ in o.bundle(FIX.read_bytes())[3]}
         got = rows(S[st]); marked = {h for k, h, *_ in got if k in ('edited', 'caller')}
-        want(f'{st}: marks are exactly the new cells', marked & have == have - base and (st == 'unused' or marked <= have), (len(marked), len(have - base)))
-        want(f'{st}: errors', len([1 for r in got if r[0] == 'error']) == {'bad': 1, 'far': 1, 'callers': 2}.get(st, 0) and all(r[1] in have for r in got if r[0] == 'error'), got[-3:])
+        want(f'{st}: marks are exactly the new cells', marked & have == (have - base or marked) and (st == 'unused' or marked <= have), (len(marked), len(have - base)))
+        want(f'{st}: errors', len([1 for r in got if r[0] == 'error']) == {'bad': 1, 'far': 1, 'callers': 2, 'added bad': 1}.get(st, 0) and all(r[1] in have for r in got if r[0] == 'error'), got[-3:])
+    want('a rename marks that cell only', [(r[0], r[4]) for r in rows(S['moved']) if r[0] != 'sealed'] == [('edited', 'util/two')], rows(S['moved'])[:3])
+    want('a cell nobody calls is a note', [r[4] for r in rows(S['idle']) if r[0] == 'note'] == ['not in the bundle until something calls it: util/sep'], rows(S['idle'])[-2:])
+    want('a new cell is marked', ('edited', 'util/sep') in [(r[0], r[4]) for r in rows(S['added'])], rows(S['added'])[:3])
     far = [r for r in rows(S['far']) if r[0] == 'error'][0]; want('line of the error', far[2] == 65, far)
 
 def session(d):

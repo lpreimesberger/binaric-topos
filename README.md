@@ -43,8 +43,7 @@ The app can only see files under `--fs-root`, and can read, but not change, your
 
 **Working:** file picker, cell index and search, source, callers, callees, runtime contracts, hash checks, history, the graph
 around a cell, the map of the whole bundle, signature checks for bundles and
-packages, and editing with your own editor.
-**Not yet:** adding or renaming cells while editing. The design is in
+packages, and editing with your own editor, including new, renamed and removed cells. The design is in
 [docs/superpowers/specs](docs/superpowers/specs/2026-12-24-binaric-topos-design.md).
 
 ## Signatures
@@ -89,6 +88,22 @@ After an error the callers, graph and map still show the last version that worke
 Closing the viewer stops the tool, and running the same command again resumes. `--no-viewer` only watches and rebuilds.
 Your original is never changed. A change to what a root takes, returns or may do needs `--allow-interface`. The new bundle
 is unsigned and has no package records.
+
+### Add, rename and remove cells
+
+```sh
+tools/topos-edit add app.edit util/sep              # starts app.edit/src/util%2fsep.sexpr
+tools/topos-edit rename app.edit pad2 util/pad2     # renames the file and every call to it
+```
+
+Both also work while the viewer is open; save open files in your editor first.
+
+- **Add:** any new `.sexpr` file in `src` is a new cell. It is in the bundle once something calls it, and until then only checked.
+  A copy of a cell counts as that cell until you change it.
+- **Rename:** names are not part of a cell's hash, so callers do not change. Renaming a root needs `--allow-interface`.
+- **Remove:** delete the file when nothing calls the cell any more. While something does, the error says what.
+
+Not possible yet: adding or removing a root, and renaming a package's cells.
 
 | directory | contents |
 | --- | --- |

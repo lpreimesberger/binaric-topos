@@ -1,7 +1,7 @@
 ; SPDX-FileCopyrightText: Copyright (c) 2026 Creative Artistic Technology (CAT) Camp, Lee Preimesberger
 ; SPDX-License-Identifier: MIT
-; Follows the history %hist (cell ids of the old bundle, position %hp) into a new bundle by name, or by hash for unnamed
-; cells: (new history, new position). Cells that are gone are left out.
+; Follows the history %hist (cell ids of the old bundle, position %hp) into a new bundle by name, else by hash, so an
+; unnamed or renamed cell is found too: (new history, new position). Cells that are gone are left out.
 (program [] ((%f bytes) (%cells bytes) (%g bytes) (%ix i64) (%n i64) (%new bytes) (%hist bytes) (%hp i64)) -> (bytes i64)
   (%m (prim shr_u (prim bytes_len %hist) 2))
   ((%i9 %r9 %p9)
@@ -14,8 +14,12 @@
       ((%k %nm) (prim bytes_slice %f %no %nl))
       ((%k2 %h) (prim bytes_slice %f %ho 32))
       (%hx (call @tp_hex %h))
-      (%w (select (prim lt 0 %no) (prim bytes_concat #x"40" %nm) (prim bytes_concat #x"23" %hx)))
-      (%id (call @tp_target_cell %g %ix %n %new %w))
+      (%by (prim bytes_concat #x"23" %hx))
+      (%id0 (call @tp_target_cell %g %ix %n %new (select (prim lt 0 %no) (prim bytes_concat #x"40" %nm) %by)))
+      (%id
+        (if (prim lt -1 %id0)
+          (then (results %id0))
+          (else (%z (call @tp_target_cell %g %ix %n %new %by)) (results %z))))
       (%ok (prim and (prim lt %i %m) (prim lt -1 %id)))
       (%b (call @tp_w32 %id))
       (%i2 (prim add %i 1))

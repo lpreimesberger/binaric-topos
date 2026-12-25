@@ -11,8 +11,7 @@ Status: approved 2026-12-24, using your own editor (option A). Phase 5 of [the m
 Open a `.bnr`, change a cell's source, see at once whether it compiles and what else it changed, and save
 the result as a new `.bnr`. The original file is never modified.
 
-Not in this version: editing by dragging the graph, typing inside the window, adding or renaming cells,
-signing, and editing package cells. Projects that already have source should be edited there: a bundle does
+Not in this version: editing by dragging the graph, typing inside the window, signing, and editing package cells. Projects that already have source should be edited there: a bundle does
 not contain comments.
 
 ## 2. What we know
@@ -108,3 +107,17 @@ The helper never runs the edited program.
 - Two names for one cell: we write one file and give both names the result. Editing them separately is not possible.
 - A compiler update may change what is accepted. Step 2 of section 4 detects that before any edit.
 - Editors that save by replacing the file must be noticed too, so the helper compares contents, not only time stamps.
+
+## 9. Adding, renaming and removing cells (added 2026-12-25)
+
+Every build starts from the files in `src`, so a new file is a new cell and a missing one is a removed cell.
+
+- A new cell is compiled at once, but the bundle holds only what the roots reach. Until it is called, a note says so.
+- A new cell equal to an existing one has the same hash. Its extra name is left out, so copying a file to start a new cell
+  does not rename the original in the bundle.
+- A missing file is an error while something calls the cell, and always for a root.
+- `rename` changes the file name and the `@name` in each caller, but not comments or strings. `app.edit/names` records
+  original name to new name. The original bundle is then read as if its cells had always had the new names, so all checks in
+  section 5 apply unchanged, and no hash may change because of a rename.
+- The viewer follows its history by name, then by hash, so it stays on a renamed cell. If the name and the contents change
+  between two builds it cannot tell, and treats the cell as removed.
