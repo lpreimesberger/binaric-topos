@@ -1,0 +1,22 @@
+; SPDX-FileCopyrightText: Copyright (c) 2026 Creative Artistic Technology (CAT) Camp, Lee Preimesberger
+; SPDX-License-Identifier: MIT
+; The source to show for cell %id: while editing, its file with your own layout and comments; otherwise printed from the
+; bundle. A file that is missing or not UTF-8 is printed from the bundle too.
+(program [fs] ((%r (cap fs_root)) (%edit bool) (%f bytes) (%ix i64) (%n i64) (%cells bytes) (%id i64)) -> ((cap fs_root) bytes)
+  (%row (prim shl %id 5))
+  (%no (call @tp_u32 %cells (prim add %row 12)))
+  (%nl (call @tp_u32 %cells (prim add %row 16)))
+  ((%r2 %ok %t)
+    (if (prim and %edit (prim lt 0 %no))
+      (then
+        ((%k %nm) (prim bytes_slice %f %no %nl))
+        (%fn (call @tp_file_name %nm))
+        ((%r1 %rk %d %e) (call @tp_read_file %r (prim bytes_concat (prim str_as_bytes "src/") %fn (prim str_as_bytes ".sexpr"))))
+        ((%uk %us) (prim str_from_bytes %d))
+        (results %r1 (prim and %rk %uk) %d))
+      (else (results %r false #x""))))
+  (%x
+    (if %ok
+      (then (%q (call @tp_plain %t)) (results %q))
+      (else (%p (call @tp_cell_text %f %ix %n %cells %id)) (results %p))))
+  (results %r2 %x))

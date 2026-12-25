@@ -1,7 +1,7 @@
 ; SPDX-FileCopyrightText: Copyright (c) 2026 Creative Artistic Technology (CAT) Camp, Lee Preimesberger
 ; SPDX-License-Identifier: MIT
 ; Top bar and status bar of both screens. %mid is the title after the logo; %left and %right fill the status bar.
-(program [] ((%s bytes) (%mid bytes) (%left bytes) (%right bytes)) -> (buf i64)
+(program [] ((%s bytes) (%mid bytes) (%left bytes) (%right bytes) (%edit bool)) -> (buf i64)
   (%w (call @tp_sg %s 1))
   (%h (call @tp_sg %s 2))
   (%bg (call @tp_col 0))
@@ -15,8 +15,8 @@
   (%sy (prim sub %h 30))
   ((%b6 %c6) (call @tp_box %b5 %c5 0 %sy %w 30 0 1))
   ((%b7 %c7) (call @tp_box %b6 %c6 0 %sy %w 1 0 5))
-  ((%b8 %c8) (call @tp_box %b7 %c7 8 (prim add %sy 6) 86 18 2 15))
-  ((%b9 %c9) (call @tp_lbl %b8 %c8 8 (prim add %sy 6) 86 18 1 11 0 (prim str_as_bytes "READ-ONLY")))
+  ((%b8 %c8) (call @tp_box %b7 %c7 8 (prim add %sy 6) 86 18 2 (select %edit 11 15)))
+  ((%b9 %c9) (call @tp_lbl %b8 %c8 8 (prim add %sy 6) 86 18 1 11 0 (prim str_as_bytes (select %edit "EDITING" "READ-ONLY"))))
   ((%ba %ca) (call @tp_lbl %b9 %c9 108 %sy (prim sub %w 520) 30 0 11 9 %left))
   ((%bb %cb) (call @tp_lbl %ba %ca (prim sub %w 412) %sy 400 30 2 11 9 %right))
   (results %bb %cb))

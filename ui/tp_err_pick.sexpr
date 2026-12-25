@@ -1,0 +1,13 @@
+; SPDX-FileCopyrightText: Copyright (c) 2026 Creative Artistic Technology (CAT) Camp, Lee Preimesberger
+; SPDX-License-Identifier: MIT
+; Offset in %errs (see @tp_status) of the error to show: the first of cell %id, else the first, else -1.
+(program [] ((%errs bytes) (%id i64)) -> (i64)
+  (%n (prim sub (prim shr_u (prim bytes_len %errs) 5) 1))
+  ((%i9 %r9)
+    (theta ((%i i64 0) (%r i64 -1))
+      (%at (prim shl (prim add %i 1) 5))
+      (%c (call @tp_u32 %errs %at))
+      (%hit (prim and (prim lt %i %n) (prim eq %c %id)))
+      (%i2 (prim add %i 1))
+      (results (prim and (prim not %hit) (prim lt %i2 %n)) %i2 (select %hit %at %r))))
+  (results (select (prim lt -1 %r9) %r9 (select (prim lt 0 %n) 32 -1))))

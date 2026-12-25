@@ -1,7 +1,8 @@
 ; SPDX-FileCopyrightText: Copyright (c) 2026 Creative Artistic Technology (CAT) Camp, Lee Preimesberger
 ; SPDX-License-Identifier: MIT
-; Draws the visible source lines with line numbers and syntax colours into the box, 18 px a line.
-(program [] ((%b buf) (%c i64) (%t bytes) (%ln bytes) (%top i64) (%left i64) (%x i64) (%y i64) (%w i64) (%vis i64)) -> (buf i64)
+; Draws the visible source lines with line numbers and syntax colours into the box, 18 px a line. Line %el, counted from
+; one, is marked as the one with the error; 0 marks none.
+(program [] ((%b buf) (%c i64) (%t bytes) (%ln bytes) (%top i64) (%left i64) (%x i64) (%y i64) (%w i64) (%vis i64) (%el i64)) -> (buf i64)
   (%n (prim shr_u (prim bytes_len %ln) 2))
   (%tl (prim bytes_len %t))
   ((%i9 %b9 %c9)
@@ -15,7 +16,15 @@
             (%z0 (call @tp_u32 %ln (prim add (prim shl %li 2) 4)))
             (%z (select (prim lt %z0 0) %tl (prim sub %z0 1)))
             (%num (call @tp_num (prim add %li 1)))
-            ((%b1 %c1) (call @tp_lbl %bb %cc %x %yy 40 18 2 11 18 %num))
+            (%hot (prim eq (prim add %li 1) %el))
+            ((%ba %ca)
+              (if %hot
+                (then
+                  ((%u %v) (call @tp_box %bb %cc %x %yy %w 18 0 4))
+                  ((%u2 %v2) (call @tp_box %u %v %x %yy 3 18 0 13))
+                  (results %u2 %v2))
+                (else (results %bb %cc))))
+            ((%b1 %c1) (call @tp_lbl %ba %ca %x %yy 40 18 2 11 (select %hot 13 18) %num))
             ((%p9 %col9 %hd9 %b7 %c7)
               (theta ((%p i64 %a) (%col i64 0) (%hd bool false) (%b2 buf %b1) (%c2 i64 %c1))
                 ((%q %ci) (call @tp_tok %t %p %z %hd))
@@ -32,9 +41,7 @@
                     (then
                       (%sl (prim bytes_len %s))
                       (%max (prim add (prim shr_u %room 2) 8))
-                      (%from2 (select (prim lt %skip %sl) %skip 0))
-                      (%rest (prim sub %sl %from2))
-                      ((%sk %vis1) (prim bytes_slice %s %from2 (select (prim lt %max %rest) %max %rest)))
+                      (%vis1 (call @tp_cut %s %skip (select (prim lt %max %sl) %max %sl)))
                       ; Drawn directly, not fitted: the caller clips to the pane.
                       (%rgba (call @tp_col %ci))
                       ((%b4 %c4) (call @cu_text %b2 %c2 (prim add (prim add %x 52) %px) (prim add %yy 1) 0 1 12 %rgba %vis1))

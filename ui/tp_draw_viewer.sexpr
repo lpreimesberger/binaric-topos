@@ -1,7 +1,12 @@
 ; SPDX-FileCopyrightText: Copyright (c) 2026 Creative Artistic Technology (CAT) Camp, Lee Preimesberger
 ; SPDX-License-Identifier: MIT
-; The bundle screen: index, source, graph or map, and inspector.
-(program [] ((%s bytes) (%f bytes) (%n i64) (%cells bytes) (%ce bytes) (%ca bytes) (%view bytes) (%query bytes) (%text bytes) (%lines bytes) (%rows bytes) (%fname bytes) (%hood bytes) (%pk bytes) (%map bytes)) -> (bool bytes)
+; The bundle screen: index, source, graph or map, and inspector. %ed is the status file of topos-edit, empty when not
+; editing, and %errs its problems from @tp_status.
+(program [] ((%s bytes) (%f bytes) (%n i64) (%cells bytes) (%ce bytes) (%ca bytes) (%view bytes) (%query bytes) (%text bytes) (%lines bytes) (%rows bytes) (%fname bytes) (%hood bytes) (%pk bytes) (%map bytes) (%ed bytes) (%errs bytes)) -> (bool bytes)
+  (%edit (prim lt 0 (prim bytes_len %ed)))
+  (%e0 (call @tp_u32 %errs 0)) (%e1 (call @tp_u32 %errs 4))
+  (%e2 (call @tp_num %e0)) (%e3 (call @tp_num %e1))
+  (%done (select (prim lt 0 %e0) (prim bytes_concat (prim str_as_bytes "   ") %e2 (prim str_as_bytes " edited, ") %e3 (prim str_as_bytes (select (prim eq %e1 1) " caller changed" " callers changed"))) (select %edit (prim str_as_bytes "   no changes") #x"")))
   (%h (call @tp_sg %s 2)) (%sel (call @tp_sg %s 5)) (%top (call @tp_sg %s 8)) (%left (call @tp_sg %s 10))
   (%hp (call @tp_sg %s 14)) (%hc (call @tp_sg %s 15))
   (%nm (call @tp_cell_name %f %cells %sel))
@@ -11,8 +16,9 @@
   (%nl (prim shr_u (prim bytes_len %lines) 2))
   (%ln (call @tp_num %nl))
   (%kb (call @tp_num (prim shr_u (prim add (prim bytes_len %f) 1023) 10)))
-  (%lt (prim bytes_concat %sn (prim str_as_bytes " of ") %cn (prim str_as_bytes " cells   ") %kb (prim str_as_bytes " KB")))
-  ((%b0 %c0) (call @tp_chrome %s (prim bytes_concat %fname (prim str_as_bytes "  ›  ") %nm) %lt (prim str_as_bytes "g graph   m map   / search   [ ] history   o open file")))
+  (%lt (prim bytes_concat %sn (prim str_as_bytes " of ") %cn (prim str_as_bytes " cells   ") %kb (prim str_as_bytes " KB") %done))
+  ((%b0 %c0) (call @tp_chrome %s (prim bytes_concat %fname (prim str_as_bytes "  ›  ") %nm) %lt
+    (prim str_as_bytes (select %edit "e edit   g graph   m map   / search   [ ] history" "g graph   m map   / search   [ ] history   o open file")) %edit))
   (%w (call @tp_sg %s 1))
   ((%b1 %c1) (call @tp_lbl %b0 %c0 248 10 28 28 1 18 (select (prim lt 0 %hp) 10 18) (prim str_as_bytes "‹")))
   ((%b2 %c2) (call @tp_lbl %b1 %c1 280 10 28 28 1 18 (select (prim lt (prim add %hp 1) %hc) 10 18) (prim str_as_bytes "›")))
@@ -32,8 +38,11 @@
   (%fl (call @tp_u32 %cells (prim add (prim shl %sel 5) 20)))
   (%late (prim eq (prim bitand %fl 32) 32))
   (%warn (select %late (prim str_as_bytes "   uses a contract newer than this app: names may be off") #x""))
-  ((%t4 %u4) (call @tp_lbl %t3 %u3 444 54 (prim sub %x (select %src 456 564)) 24 0 11 (select (prim and %late %src) 11 9)
-    (select %mp (prim bytes_concat %cn (prim str_as_bytes " cells   ") %tn (prim str_as_bytes (select (prim eq %nt 1) " group" " groups"))) (select %gr (prim str_as_bytes (select (prim eq %one 0) "2 hops" "1 hop")) (prim bytes_concat %ln (prim str_as_bytes " lines") %warn)))))
+  (%plain
+    (select %mp (prim bytes_concat %cn (prim str_as_bytes " cells   ") %tn (prim str_as_bytes (select (prim eq %nt 1) " group" " groups"))) (select %gr (prim str_as_bytes (select (prim eq %one 0) "2 hops" "1 hop")) (prim bytes_concat %ln (prim str_as_bytes " lines") %warn))))
+  ((%ic %it) (call @tp_info %f %cells %sel %ed %errs (select (prim and %late %src) 11 9) %plain))
+  ((%t4 %u4) (call @tp_lbl %t3 %u3 444 54 (prim sub %x (select %src 456 564)) 24 0 11 %ic %it))
+  (%ea (call @tp_err_pick %errs %sel)) (%ei (call @tp_u32 %errs %ea)) (%el (call @tp_u32 %errs (prim add %ea 4)))
   ((%b5 %c5)
     (if (prim and (prim not %src) (prim lt 547 %x))
       (then ((%p %q) (call @tp_lbl %t4 %u4 (prim sub %x 112) 54 100 24 2 11 8 (prim str_as_bytes (select %mp "0 fit  +/- zoom" (select (prim eq %one 0) "h show 1 hop" "h show 2 hops"))))) (results %p %q))
@@ -50,7 +59,7 @@
         ((%p1 %q9) (call @cu_scissor_end %p %q))
         (results %p1 %q9))
       (else
-        ((%b7 %c7) (call @tp_draw_src %b6 %c6 %text %lines %top %left 248 88 (prim sub %sw 16) %vis))
+        ((%b7 %c7) (call @tp_draw_src %b6 %c6 %text %lines %top %left 248 88 (prim sub %sw 16) %vis (select (prim eq %ei %sel) %el 0)))
         ((%b8 %c8) (call @cu_scissor_end %b7 %c7))
         ((%p %q) (call @tp_bar %b8 %c8 (prim sub %x 6) 88 (prim mul %vis 18) %top %vis %nl))
         (results %p %q))))

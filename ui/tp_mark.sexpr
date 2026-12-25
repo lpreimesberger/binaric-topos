@@ -1,0 +1,20 @@
+; SPDX-FileCopyrightText: Copyright (c) 2026 Creative Artistic Technology (CAT) Camp, Lee Preimesberger
+; SPDX-License-Identifier: MIT
+; The edit mark of a cell with flags %fl, 6 px square: red for an error, green for edited, hollow for a changed caller.
+(program [] ((%b buf) (%c i64) (%x i64) (%y i64) (%fl i64)) -> (buf i64)
+  (%m (prim bitand %fl 448))
+  ((%p9 %q9)
+    (if (prim eq %m 0)
+      (then (results %b %c))
+      (else
+        ((%p8 %q8)
+          (if (prim eq %m 128)
+            (then
+              (%co (call @tp_col 15))
+              ((%p %q) (call @cu_border %b %c %x %y 6 6 1 1 %co))
+              (results %p %q))
+            (else
+              ((%p %q) (call @tp_box %b %c %x %y 6 6 1 (select (prim lt %m 256) 15 13)))
+              (results %p %q))))
+        (results %p8 %q8))))
+  (results %p9 %q9))

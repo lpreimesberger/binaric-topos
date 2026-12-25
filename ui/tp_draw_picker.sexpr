@@ -6,7 +6,7 @@
   (%err (call @tp_sg %s 16))
   (%cnt (call @tp_num %n))
   ((%b0 %c0) (call @tp_chrome %s (prim str_as_bytes "Open a bundle") (prim bytes_concat %cnt (prim str_as_bytes " entries"))
-    (prim str_as_bytes "arrows move   Enter opens")))
+    (prim str_as_bytes "arrows move   Enter opens") false))
   (%w (call @tp_sg %s 1))
   ((%q0 %q1 %q2 %q3 %vis) (call @tp_geo %s))
   (%here (select (prim eq (prim bytes_len %path) 0) (prim str_as_bytes "/") (prim bytes_concat #x"2f" %path)))

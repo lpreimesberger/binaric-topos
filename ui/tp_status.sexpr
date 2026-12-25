@@ -1,0 +1,47 @@
+; SPDX-FileCopyrightText: Copyright (c) 2026 Creative Artistic Technology (CAT) Camp, Lee Preimesberger
+; SPDX-License-Identifier: MIT
+; Reads the status file of topos-edit against the bundle on screen: (problems, cell table with marks).
+; After three heading lines every line has fixed columns: kind 0, cell hash 7, line 72, column 78, text 84.
+; Marks are cell flags: 64 edited, 128 changed because it calls an edited cell, 256 has an error, 512 locked.
+; Problems start with eight u32: edited cells, changed callers, errors, note offset in %t, note length. Then one record an
+; error: cell id (2^32 - 1 when it has none), line, column, text offset, text length.
+(program [] ((%t bytes) (%f bytes) (%ix i64) (%n i64) (%cells bytes)) -> (bytes bytes)
+  (%c0 (prim buf_of_bytes %cells))
+  ((%i0 %c1)
+    (theta ((%i i64 0) (%b buf %c0))
+      (%at (prim add (prim shl %i 5) 20))
+      (%fl (call @tp_u32 %cells %at))
+      (%b2 (call @tp_put32 %b (select (prim lt %i %n) %at -4) (prim bitand %fl (prim bitnot 960))))
+      (%i2 (prim add %i 1))
+      (results (prim lt %i2 %n) %i2 %b2)))
+  (%ln (call @tp_lines %t))
+  (%nl (prim shr_u (prim bytes_len %ln) 2))
+  ((%i9 %c9 %r9 %e9 %d9 %k9 %no9 %nn9)
+    (theta ((%i i64 3) (%b buf %c1) (%r bytes #x"") (%ed i64 0) (%ch i64 0) (%er i64 0) (%no i64 0) (%nn i64 0))
+      (%a (call @tp_u32 %ln (prim shl %i 2)))
+      (%z0 (call @tp_u32 %ln (prim add (prim shl %i 2) 4)))
+      (%z (select (prim lt %z0 0) (prim bytes_len %t) (prim sub %z0 1)))
+      (%len (prim sub %z (prim add %a 84)))
+      ((%b9 %rA %edA %chA %erA %noA %nnA)
+        (if (prim and (prim lt 0 %a) (prim lt -1 %len))
+          (then
+            ((%k %c) (prim bytes_at %t (prim add %a 1)))
+            (%isd (prim eq %c 100)) (%isa (prim eq %c 97)) (%isr (prim eq %c 114)) (%iso (prim eq %c 111))
+            ((%hk %h) (call @tp_unhex %t (prim add %a 7)))
+            (%id0 (call @tp_find_cell %f %ix %n %h 0))
+            (%id (select %hk %id0 -1))
+            (%at (select (prim lt %id 0) -4 (prim add (prim shl %id 5) 20)))
+            ((%b1 %rk %old) (prim buf_read %b %at 4))
+            (%fl (call @tp_u32 %old 0))
+            (%b2 (call @tp_put32 %b1 %at (prim bitor %fl (select %isd 64 (select %isa 128 (select %isr 256 (select (prim eq %c 101) 512 0)))))))
+            (%li (call @tp_dec %t (prim add %a 72)))
+            (%co (call @tp_dec %t (prim add %a 78)))
+            (%rec (call @tp_rec32 %id %li %co (prim add %a 84) %len 0 0 0))
+            (results %b2 (select %isr (prim bytes_concat %r %rec) %r) (prim add %ed (select %isd 1 0)) (prim add %ch (select %isa 1 0))
+              (prim add %er (select %isr 1 0)) (select %iso (prim add %a 84) %no) (select %iso %len %nn)))
+          (else (results %b %r %ed %ch %er %no %nn))))
+      (%i2 (prim add %i 1))
+      (results (prim lt %i2 %nl) %i2 %b9 %rA %edA %chA %erA %noA %nnA)))
+  (%hd (call @tp_rec32 %e9 %d9 %k9 %no9 %nn9 0 0 0))
+  (%out (prim buf_freeze %c9))
+  (results (prim bytes_concat %hd %r9) %out))

@@ -1,0 +1,26 @@
+; SPDX-FileCopyrightText: Copyright (c) 2026 Creative Artistic Technology (CAT) Camp, Lee Preimesberger
+; SPDX-License-Identifier: MIT
+; The line above the centre pane while editing: (colour, text). A note from topos-edit comes first, then the error of the
+; open cell or the first one; otherwise %els in muted text. %t is the status file, %errs its problems.
+(program [] ((%f bytes) (%cells bytes) (%sel i64) (%t bytes) (%errs bytes) (%ci i64) (%els bytes)) -> (i64 bytes)
+  (%no (call @tp_u32 %errs 12)) (%nl (call @tp_u32 %errs 16)) (%ne (call @tp_u32 %errs 8))
+  (%at (call @tp_err_pick %errs %sel))
+  ((%co %tx)
+    (if (prim lt 0 %nl)
+      (then ((%k %s) (prim bytes_slice %t %no %nl)) (results 11 %s))
+      (else
+        ((%c2 %t2)
+          (if (prim lt %at 0)
+            (then (results %ci %els))
+            (else
+              (%id (call @tp_u32 %errs %at)) (%li (call @tp_u32 %errs (prim add %at 4))) (%cl (call @tp_u32 %errs (prim add %at 8)))
+              (%o (call @tp_u32 %errs (prim add %at 12))) (%l (call @tp_u32 %errs (prim add %at 16)))
+              ((%k %s) (prim bytes_slice %t %o %l))
+              (%nm (call @tp_cell_name %f %cells %id))
+              (%a (call @tp_num %ne)) (%b (call @tp_num %li)) (%c (call @tp_num %cl))
+              (%many (select (prim lt 1 %ne) (prim bytes_concat %a (prim str_as_bytes " errors   ")) #x""))
+              (%who (select (prim or (prim not (prim lt %id (prim shr_u (prim bytes_len %cells) 5))) (prim eq %id %sel)) #x"" (prim bytes_concat %nm #x"20")))
+              (%pos (select (prim lt 0 %li) (prim bytes_concat %b #x"3a" %c #x"20") #x""))
+              (results 13 (prim bytes_concat %many %who %pos %s)))))
+        (results %c2 %t2))))
+  (results %co %tx))

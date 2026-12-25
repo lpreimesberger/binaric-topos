@@ -1,0 +1,12 @@
+; SPDX-FileCopyrightText: Copyright (c) 2026 Creative Artistic Technology (CAT) Camp, Lee Preimesberger
+; SPDX-License-Identifier: MIT
+; %t with every tab and carriage return as one space, because the source pane gives each character one column.
+(program [] ((%t bytes)) -> (bytes)
+  (%b0 (prim buf_of_bytes %t))
+  ((%i9 %b9)
+    (theta ((%i i64 0) (%b buf %b0))
+      ((%k %c) (prim bytes_at %t %i))
+      ((%b2 %w) (prim buf_set %b (select (prim or (prim eq %c 9) (prim eq %c 13)) %i -1) 32))
+      (results %k (prim add %i 1) %b2)))
+  (%r (prim buf_freeze %b9))
+  (results %r))

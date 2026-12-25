@@ -62,14 +62,14 @@ Closing the viewer stops the helper. The folder stays, and running the command a
 | `src/*.sexpr` | you | one file per cell; `/` in a name becomes `%2f` |
 | `base.bnr` | helper, once | copy of the original, to compare against |
 | `current.bnr` | helper | last good build, replaced in one step |
-| `status` | helper | build number, result, errors, changed cells |
-| `request` | viewer | the cell to open in the editor |
+| `status` | helper | result, errors, changed and locked cells, by hash |
+| `request` | viewer | hash of the cell to open in the editor |
 
 The viewer checks the time stamp of `status` twice a second and does nothing else while idle. `request` is the only file it writes.
-The helper accepts only a cell name from its own list, and passes it to the editor as an argument, never through a shell.
+The helper accepts only the hash of a cell it knows, and passes it to the editor as an argument, never through a shell.
 
 **In the viewer:** the green READ-ONLY badge becomes EDITING. Cells you edited are marked in the index and on the map,
-and cells that changed only because they call them get a fainter mark. Errors replace the line count above the source.
+and cells that changed only because they call them get a fainter mark. Errors replace the line count above the source. While editing, the source pane shows your file, so line numbers and comments match your editor.
 
 ## 5. When an edit is refused
 
@@ -96,11 +96,12 @@ The helper never runs the edited program.
 
 1. **Unpack.** Every local bundle must rebuild to its original bundle ID, including the one with unnamed cells.
    Done 2026-12-24: all 48 do, every name you wrote is kept, and editing one cell changes exactly it and its callers.
-2. **Helper.** Done 2026-12-24; a save shows its result in about 0.7 s for 47 cells. `e` and `request` come with step 3. For each kind of mistake: broken syntax, wrong type, changed inputs, deleted file, edited package cell,
+2. **Helper.** Done 2026-12-24; a save shows its result in about 0.7 s for 47 cells. For each kind of mistake: broken syntax, wrong type, changed inputs, deleted file, edited package cell,
    changed root. Each must be refused with the right cell named and `current.bnr` unchanged. Edit one cell and compare
    the changed cells with the callers found by the independent Python decoder.
-3. **Viewer.** Scripted runs for reload, errors and marks. Then one real session with an editor, because scripted
-   windows do not cover the timer.
+3. **Viewer.** Done 2026-12-24. Scripted runs for reload, errors and marks: a screen after a live reload must equal that of a
+   viewer started on the final state. In a real window a save was on screen after about 0.65 s for 47 cells, with no
+   measurable work while idle. Pressing `e` in a real window has not been tested, only by script.
 
 ## 8. Risks
 

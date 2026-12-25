@@ -42,21 +42,34 @@ The app can only see files under `--fs-root`.
 | `o`, or the logo | open another file |
 
 **Working:** file picker, cell index and search, source, callers, callees, runtime contracts, hash checks, history, the graph
-around a cell, the map of the whole bundle, and marking cells that claim to come from a package.
-**Not yet:** signature checks (package claims show as unverified), and starting an edit or seeing its result from the viewer. The design is in
+around a cell, the map of the whole bundle, marking cells that claim to come from a package, and editing with your own editor.
+**Not yet:** signature checks (package claims show as unverified), and adding or renaming cells while editing. The design is in
 [docs/superpowers/specs](docs/superpowers/specs/2026-12-24-binaric-topos-design.md).
 
 ## Edit a bundle
 
 ```sh
-binaric store export tp_unpack -o dist/topos-unpack.bnr   # once
-tools/topos-edit app.bnr                                  # unpacks to app.edit/src and watches it
+binaric store export tp_unpack -o dist/topos-unpack.bnr   # once, and dist/topos.bnr as above
+tools/topos-edit app.bnr                                  # unpacks to app.edit/ and opens the viewer on it
 tools/topos-edit save app.edit -o new.bnr                 # writes the result
 ```
 
-Edit the files in `app.edit/src` with any editor. On each save everything is rebuilt and you see what changed, or the error
-and its line. Your original is never changed. Cells from a package are locked, and a change to what a root takes, returns or
-may do needs `--allow-interface`. The new bundle is unsigned and has no package records.
+Press `e` to open the cell on screen in your editor (`$VISUAL`, then `$EDITOR`, then the desktop's text editor), or edit the
+files in `app.edit/src` directly. On each save everything is rebuilt and the viewer shows the result.
+
+![Editing: an error shown at its line, with marks on the cells that changed](docs/images/edit.png)
+
+| In the viewer | Means |
+| --- | --- |
+| filled green square | you edited this cell |
+| hollow green square | it changed because it calls a cell you edited |
+| red square, red line | the error; click its text above the source to go there |
+| `locked` | it comes from a package and cannot be edited |
+
+After an error the callers, graph and map still show the last version that worked; the source is always your file.
+Closing the viewer stops the tool, and running the same command again resumes. `--no-viewer` only watches and rebuilds.
+Your original is never changed. A change to what a root takes, returns or may do needs `--allow-interface`. The new bundle
+is unsigned and has no package records.
 
 | directory | contents |
 | --- | --- |

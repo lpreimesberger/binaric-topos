@@ -1,0 +1,18 @@
+; SPDX-FileCopyrightText: Copyright (c) 2026 Creative Artistic Technology (CAT) Camp, Lee Preimesberger
+; SPDX-License-Identifier: MIT
+; Looks at the status file of topos-edit: (root, changed, stamp, text). %tm is the last stamp: -1 not looked yet, 0 there is
+; no such file, so this is not an edit folder.
+(program [fs] ((%r (cap fs_root)) (%tm i64) (%ed bytes)) -> ((cap fs_root) bool i64 bytes)
+  ((%r1 %ok %sz %kd %ms %e) (bedrock fs_stat/2 %r (prim str_as_bytes "status")))
+  (%fine (prim and (prim and %ok (prim eq %kd 1)) (prim lt %sz 1048576)))
+  (%now (prim add (prim bitand (prim bitxor (prim shl %ms 20) %sz) 9223372036854775807) 1))
+  ((%r3 %ch %tm2 %ed2)
+    (if (prim and %fine (prim not (prim eq %now %tm)))
+      (then
+        ((%r2 %rk %t %re) (call @tp_read_file %r1 (prim str_as_bytes "status")))
+        ((%hk %h) (prim bytes_slice %t 0 13))
+        ((%uk %us) (prim str_from_bytes %t))
+        (%good (prim and (prim and %rk %uk) (prim bytes_eq %h (prim str_as_bytes "topos-edit 2\u{a}"))))
+        (results %r2 %good (select %good %now (select (prim lt %tm 0) 0 %tm)) (select %good %t %ed)))
+      (else (results %r1 false (select (prim lt %tm 0) 0 %tm) %ed))))
+  (results %r3 %ch %tm2 %ed2))

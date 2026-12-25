@@ -3,15 +3,21 @@
 # SPDX-FileCopyrightText: Copyright (c) 2026 Creative Artistic Technology (CAT) Camp, Lee Preimesberger
 """Edit a Binaric bundle as source files. The original file is never changed.
 
-  topos-edit app.bnr                 unpack to app.edit/, then rebuild every time a file is saved (Ctrl-C stops)
+  topos-edit app.bnr                 unpack to app.edit/, open the viewer on it, and rebuild every time a file is saved;
+                                     closing the viewer or Ctrl-C stops
   topos-edit check app.edit          rebuild once and say what changed
   topos-edit save app.edit -o new.bnr   rebuild and write the result to a new file
 
-  --allow-interface   accept changes to what a root takes, returns or may do"""
-import argparse, fcntl, json, os, pathlib, re, shutil, signal, subprocess, sys, tempfile, time
+  --allow-interface   accept changes to what a root takes, returns or may do
+  --no-viewer         only watch and rebuild
+
+In the viewer, e opens the current cell in $VISUAL or $EDITOR, or else in the desktop's text editor."""
+import argparse, fcntl, json, os, pathlib, re, shlex, shutil, signal, subprocess, sys, tempfile, time
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 UNPACK = ROOT / 'dist/topos-unpack.bnr'
+VIEWER = ROOT / 'dist/topos.bnr'
+IN_TERMINAL = {'vi', 'vim', 'nvim', 'nano', 'pico', 'hx', 'helix', 'micro', 'kak', 'joe', 'ne', 'mg', 'ed', 'emacsclient -t', 'emacs -nw'}
 HASH = re.compile(r'\b[0-9a-f]{64}\b')
 
 class Stop(Exception):
@@ -64,7 +70,7 @@ class Bundle:
         if loose: raise Stop(f'{loose[0]} calls a cell whose name cannot be written in source, so this bundle cannot be edited')
 
 class Result:
-    def __init__(self): self.errors, self.edited, self.changed, self.unused, self.data, self.id = [], [], [], [], None, None
+    def __init__(self): self.errors, self.edited, self.changed, self.unused, self.data, self.id, self.now = [], [], [], [], None, None, {}
     def fail(self, name, text, line=0, col=0): self.errors.append((name, line, col, ' '.join(text.split())))
 
 def explain(res, said, base, store):
@@ -110,7 +116,7 @@ def build(base, src, allow_interface=False):
         r = cli('project', 'import-dir', t / 'src', '--store', store)
         if r.returncode: explain(res, r.stderr or r.stdout, base, store); return res
         now = json.loads(must('cannot list the rebuilt cells', 'store', 'list', '--store', store))['names']
-        res.changed = sorted(n for n in base.hash if now[n] != base.hash[n]); res.edited = [n for n in res.changed if texts[n] != base.text[n]]
+        res.now = now; res.changed = sorted(n for n in base.hash if now[n] != base.hash[n]); res.edited = [n for n in res.changed if texts[n] != base.text[n]]
         for n in res.changed:
             if n in base.locked: res.fail(n, 'comes from a package but would change, because it calls a cell you edited')
         for n in base.unnamed: must('cannot rebuild', 'store', 'unbind', n, '--store', store)
@@ -139,13 +145,64 @@ def report(res, folder):
     print(f"good: edited {', '.join(res.edited)}" + (f"; {len(also)} caller{'s' * (len(also) != 1)} changed too: {', '.join(also[:6])}{' ...' if len(also) > 6 else ''}" if also else ''))
     if res.unused: print(f"  no longer used, so left out: {', '.join(res.unused[:6])}")
 
-def status(res, number):
-    """For the viewer: one fact a line, the free text last."""
-    rows = ['topos-edit 1', f'build {number}', 'good' if res.data else 'bad'] + [f'edited {n}' for n in res.edited] + [f'changed {n}' for n in res.changed if n not in res.edited]
-    return '\n'.join(rows + [f'error {line} {col} {name or "-"} {text}' for name, line, col, text in res.errors]).encode() + b'\n'
+class Status:
+    """What the viewer needs to know. Rows have fixed columns: kind, hash of the cell in current.bnr, line, column, text."""
+    def __init__(self, base, folder, title):
+        self.file, self.title = folder / 'status', ' '.join(title.split()); self.hash = dict(base.hash); self.good = []; self.locked = base.locked; self.errors = []; self.unused = []; self.note = ''
+        self.cell = {h: n for n, h in base.hash.items()}   # every hash a cell has had, so a request made just before a reload still works
+        try: old = self.file.read_text().splitlines()
+        except (OSError, UnicodeDecodeError): old = []
+        if old[:1] == ['topos-edit 2']:
+            for l in old[3:]:
+                if l[:6] in ('edited', 'caller') and l[84:] in base.hash and HASH.fullmatch(l[7:71]): self.good.append((l[:6], l[84:])); self.meet(l[84:], l[7:71])
+    def meet(self, name, h): self.hash[name] = h; self.cell[h] = name
+    def built(self, res):
+        self.errors, self.note = res.errors, ''
+        if res.data:
+            self.unused = res.unused
+            for n in self.hash: self.meet(n, res.now[n])
+            self.good = [('edited' if n in res.edited else 'caller', n) for n in res.changed]
+    def write(self):
+        row = lambda kind, name, text, line=0, col=0: f"{kind} {self.hash.get(name, '0' * 64)} {min(line, 99999):05} {min(col, 99999):05} {' '.join(text.split())}"
+        rows = ['topos-edit 2', self.title, 'bad' if self.errors else 'good'] + [row(kind, n, n) for kind, n in self.good]
+        rows += [row('sealed', n, n) for n in sorted(self.locked)] + [row('error ', n, f'{n}: {text}' if n in self.unused else text, line, col) for n, line, col, text in self.errors] + ([row('note  ', '', self.note)] if self.note else [])
+        replace(self.file, ('\n'.join(rows) + '\n').encode(errors='replace'))
+
+class Editor:
+    """Opens cells for the viewer. A terminal editor takes over this terminal until it ends."""
+    def __init__(self, base, folder): self.base, self.folder, self.busy, self.others = base, folder, None, []
+    def command(self):
+        for v in ('VISUAL', 'EDITOR'):
+            try: c = shlex.split(os.environ.get(v, ''))
+            except ValueError: raise Stop(f'${v} has an unclosed quote')
+            if c: return c
+        for c in (['open', '-t'] if sys.platform == 'darwin' else ['xdg-open'],):
+            if shutil.which(c[0]): return c
+        raise Stop('set $EDITOR to open cells from here')
+    def open(self, name):
+        """The note to show, empty if the editor was started."""
+        path = (self.folder / 'src' / file_name(name)).resolve()
+        if name in self.base.locked: return f'{name} comes from a package, so it is locked'
+        try:
+            c = self.command(); tool = pathlib.Path(c[0]).name
+            if tool in IN_TERMINAL or any(f'{tool} {x}' in IN_TERMINAL for x in c[1:]):
+                if self.busy: return f'close {self.busy.args[-1].name} in the terminal first'
+                if not sys.stdin.isatty(): return f'{tool} needs a terminal; start topos-edit from one'
+                self.busy = subprocess.Popen([*c, path])
+            else: self.others.append(subprocess.Popen([*c, path], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True))
+        except (Stop, OSError) as e: return f'cannot open an editor: {e}'
+        return ''
+    def poll(self):
+        """Notices editors that ended: a note if one failed, else None."""
+        note = None
+        if self.busy and self.busy.poll() is not None: self.busy = None
+        for p in [p for p in self.others if p.poll() is not None]:
+            self.others.remove(p)
+            if p.returncode: note = f'{pathlib.Path(p.args[0]).name} could not open the cell (exit {p.returncode})'
+        return note
 
 def create(bundle, folder):
-    """Makes the edit folder, only after showing that the bundle survives a rebuild. It appears whole or not at all."""
+    """Makes the edit folder and its first build, only after showing that the bundle survives a rebuild. It appears whole or not at all."""
     with tempfile.TemporaryDirectory(prefix=f'.{folder.name}.', dir=folder.parent) as t:
         t = pathlib.Path(t); new = t / 'new'; (new / 'src').mkdir(parents=True); shutil.copyfile(bundle, new / 'base.bnr')
         base = Bundle(new / 'base.bnr', t / 'unpacked')
@@ -154,8 +211,8 @@ def create(bundle, folder):
             if name in base.locked: p.chmod(0o444)
         res = build(base, new / 'src')
         if res.errors or res.changed or res.id != base.id: raise Stop('rebuilding this bundle without edits does not give the same bundle, so editing it is not safe' + (f': {res.errors[0][3]}' if res.errors else ''))
-        (new / 'current.bnr').write_bytes(res.data); (new / 'status').write_bytes(status(res, 0)); os.rename(new, folder)
-    return base
+        (new / 'current.bnr').write_bytes(res.data); os.rename(new, folder)
+    return base, res
 
 def lock(folder):
     f = open(folder / 'lock', 'w')
@@ -171,19 +228,53 @@ def snapshot(src):
             except OSError: out[p.name] = None
     return out
 
-def watch(base, folder, allow):
-    number, last = 0, None
-    while True:
-        seen = snapshot(folder / 'src')
-        if seen != last:
-            # Wait until the editor has finished writing.
-            time.sleep(0.15)
-            if snapshot(folder / 'src') != seen: continue
-            res = build(base, folder / 'src', allow); number += 1
-            if snapshot(folder / 'src') != seen: continue
-            if res.data: replace(folder / 'current.bnr', res.data)
-            replace(folder / 'status', status(res, number)); report(res, folder); sys.stdout.flush(); last = seen
-        time.sleep(0.3)
+def requested(folder):
+    """The hash the viewer asks for, once. A half-written request is left for the next look."""
+    f = folder / 'request'
+    try:
+        if f.stat().st_size < 65: return None
+        text = f.read_text(errors='replace').strip(); f.unlink(); return text
+    except OSError: return None
+
+def watch(base, folder, title, allow, viewer, first):
+    """Rebuilds on every save and answers the viewer, until the viewer closes."""
+    state = Status(base, folder, title); editor = Editor(base, folder); last = win = None; said = []; requested(folder)
+    def interrupted(sig, _):
+        if sig != signal.SIGINT or not editor.busy: raise KeyboardInterrupt   # Ctrl-C belongs to the editor in the terminal
+    signal.signal(signal.SIGINT, interrupted)
+    try:
+        while True:
+            seen = snapshot(folder / 'src'); note = editor.poll()
+            if seen != last:
+                # Wait until the editor has finished writing.
+                time.sleep(0.15)
+                if snapshot(folder / 'src') != seen: continue
+                res = first or build(base, folder / 'src', allow); first = None
+                if snapshot(folder / 'src') != seen: continue
+                if res.data: replace(folder / 'current.bnr', res.data)
+                state.built(res); state.write(); said = [res]; last = seen
+            ask = requested(folder)
+            if ask in state.cell: note = editor.open(state.cell[ask])
+            if note is not None and note != state.note: state.note = note; state.write()
+            # The terminal belongs to an editor that runs in it.
+            if not editor.busy:
+                for r in said: report(r, folder)
+                said = []; sys.stdout.flush()
+            if viewer and not win: win = open_viewer(folder)
+            if win and win.poll() is not None and not editor.busy:
+                if win.returncode == 0: break
+                win.log.seek(0); print(f"the viewer stopped: {win.log.read().decode(errors='replace').strip()[-400:]}\nstill watching; Ctrl-C stops", flush=True); viewer = win = None
+            time.sleep(0.2)
+    except KeyboardInterrupt: pass
+    finally:
+        if win and win.poll() is None: win.terminate(); win.wait()
+        if state.good: print(f'your edits are in {folder}; to write them to a bundle: {sys.argv[0]} save {shlex.quote(str(folder))} -o new.bnr', flush=True)
+
+def open_viewer(folder):
+    log = tempfile.TemporaryFile()
+    try: p = subprocess.Popen(['binaric-ui', 'run', VIEWER, '--root', 'topos', '--fs-root', folder.resolve(), '--title', 'Topos', '--width', '1280', '--height', '720'], stdin=subprocess.DEVNULL, stdout=log, stderr=log, start_new_session=True)
+    except FileNotFoundError: raise Stop('binaric-ui is not on your PATH; use --no-viewer to work without it')
+    p.log = log; return p
 
 def opened(folder, tmp):
     if not (folder / 'base.bnr').is_file() or not (folder / 'src').is_dir(): raise Stop(f'{folder} is not a topos-edit folder')
@@ -192,7 +283,7 @@ def opened(folder, tmp):
 def main():
     args = sys.argv[1:]; command = args.pop(0) if args and args[0] in ('check', 'save') else 'edit'
     ap = argparse.ArgumentParser(prog='topos-edit', description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument('path', type=pathlib.Path); ap.add_argument('-o', '--output', type=pathlib.Path); ap.add_argument('--allow-interface', action='store_true')
+    ap.add_argument('path', type=pathlib.Path); ap.add_argument('-o', '--output', type=pathlib.Path); ap.add_argument('--allow-interface', action='store_true'); ap.add_argument('--no-viewer', action='store_true')
     a = ap.parse_args(args)
     if (a.output is not None) != (command == 'save'): ap.error('save needs -o new.bnr' if command == 'save' else '-o is only for save')
     with tempfile.TemporaryDirectory(prefix='topos-edit-') as t:
@@ -207,19 +298,21 @@ def main():
                 print(f'wrote {a.output}, unsigned' + (' and without its package records' if base.locked else ''))
             return 0
         if not a.path.is_file(): raise Stop(f'{a.path} is not a file')
+        if not a.no_viewer and not VIEWER.exists(): raise Stop(f'{VIEWER} is missing. Build it in {ROOT} with: binaric store export topos -o dist/topos.bnr')
         folder = a.path.with_suffix('.edit')
         if folder.exists():
             base = opened(folder, t)
             if a.path.read_bytes() != (folder / 'base.bnr').read_bytes(): raise Stop(f'{a.path} has changed since {folder} was made; save or move that folder first')
-        else: base = create(a.path, folder)
+            first = None
+        else: base, first = create(a.path, folder)
         with lock(folder):
             print(f"{len(base.hash)} cells in {folder / 'src'}" + (f', {len(base.locked)} of them locked because they come from a package' if base.locked else '') + '. Ctrl-C stops.', flush=True)
-            watch(base, folder, a.allow_interface)
+            watch(base, folder, a.path.name, a.allow_interface, not a.no_viewer, first)
 
 def interrupted(*_): raise KeyboardInterrupt
 
 if __name__ == '__main__':
-    signal.signal(signal.SIGTERM, interrupted)   # so temporary folders are removed
+    for s in (signal.SIGTERM, signal.SIGHUP): signal.signal(s, interrupted)   # so temporary folders are removed
     try: sys.exit(main())
     except Stop as e: sys.exit(f'topos-edit: {e}')
     except OSError as e: sys.exit(f'topos-edit: {e}')

@@ -1,0 +1,11 @@
+; SPDX-FileCopyrightText: Copyright (c) 2026 Creative Artistic Technology (CAT) Camp, Lee Preimesberger
+; SPDX-License-Identifier: MIT
+; The number written in the five digits at %p; anything that is not a digit is skipped.
+(program [] ((%t bytes) (%p i64)) -> (i64)
+  ((%i9 %v9)
+    (theta ((%i i64 0) (%v i64 0))
+      ((%k %c) (prim bytes_at %t (prim add %p %i)))
+      (%d (prim sub %c 48))
+      (%i2 (prim add %i 1))
+      (results (prim lt %i2 5) %i2 (select (prim lt_u %d 10) (prim add (prim mul %v 10) %d) %v))))
+  (results %v9))

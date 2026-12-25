@@ -3,7 +3,7 @@
 ; One window event: (new state, command, argument). %np, %nv, %nr, %nl count picker items, index rows, link rows, lines.
 ; Commands: 0 none, 1 quit, 2 open picker item, 3 show the cell in index row, 4 back, 5 forward, 6 type into the search,
 ; 7 erase, 8 clear the search, 9 go to the picker, 10 follow the word at line * 65536 + column, 11 follow link row,
-; 12 show cell %arg. %hood is the graph of @tp_hood, %map the map of @tp_map.
+; 12 show cell %arg, 13 edit the open cell, 14 go to the error above the pane. %hood is the graph of @tp_hood, %map the map of @tp_map.
 (program [] ((%s bytes) (%kind i64) (%a i64) (%b i64) (%c i64) (%text bytes) (%np i64) (%nv i64) (%nr i64) (%nl i64) (%hood bytes) (%map bytes)) -> (bytes i64 i64)
   ((%ek %x %y %act) (call @cu_event_window %kind %a %b %c))
   (%size (prim eq %ek 2))
@@ -107,6 +107,8 @@
         (%kg (prim and %key (prim bytes_eq %text #x"67")))
         (%kh (prim and %key (prim bytes_eq %text #x"68")))
         (%km (prim and %key (prim bytes_eq %text #x"6d")))
+        (%ke (prim and %key (prim bytes_eq %text #x"65")))
+        (%t4 (prim and %tab (prim and (prim lt 443 %px) (prim not %t2))))
         (%gr2 (select %t0 0 (select %t1 1 (select %t3 2 (select %kg (select %gr 0 1) (select %km (select (prim eq %gr0 2) 1 2) %gr0))))))
         (%one2 (select (prim and %gr (prim or %t2 %kh)) (prim sub 1 %one) %one))
         (%ers (prim and %nav (prim and %on (prim eq %act 9))))
@@ -127,7 +129,7 @@
         (%igo (prim or %ihit (prim and (prim and %enter (prim not %gk)) (prim lt 0 %nv))))
         (%ggo (prim and (prim or %ghit %gent) (prim lt -1 %gv)))
         (%m3 (select %igo 3 (select %shit 10 (select %lhit 11 (select %ggo 12 %mc)))))
-        (%m2 (select (prim or %bk %k4) 4 (select (prim or %fw %k5) 5 (select (prim or %hm %ko) 9 %m3))))
+        (%m2 (select (prim or %bk %k4) 4 (select (prim or %fw %k5) 5 (select (prim or %hm %ko) 9 (select %ke 13 (select %t4 14 %m3))))))
         (%m1 (select %tx 6 (select %ers 7 (select %esc 8 %m2))))
         (%word (prim bitor (prim shl (prim add %r1 %st) 16) (prim add %c1 %left)))
         (results %sm %m1 (select %igo (select %ihit %irow %hi2) (select %shit %word (select %lhit %lrow (select (prim eq %mc 0) %gv %ma))))))))

@@ -21,7 +21,7 @@ def wait(what, seconds=60):
     return False
 def start(d, *more):
     """Starts watching, and returns once the first build is reported."""
-    p = subprocess.Popen([TOOL, str(d / 'app.bnr'), *more], stdout=open(d / 'log', 'w'), stderr=subprocess.STDOUT)
+    p = subprocess.Popen([TOOL, str(d / 'app.bnr'), '--no-viewer', *more], stdout=open(d / 'log', 'w'), stderr=subprocess.STDOUT)
     wait(lambda: p.poll() is not None or 'same as the original' in (d / 'log').read_text()); return p
 def stop(p): p.send_signal(signal.SIGTERM); return p.wait(30)
 def fresh(d, b):
@@ -78,13 +78,13 @@ def live(d):
     def want(what, ok): out.append(None if ok else f'FAIL watching, {what}: {(d / "log").read_text()[-500:]}\n{(e / "status").read_text()}')
     try:
         first = (e / 'current.bnr').read_bytes(); t = time.time(); pad.write_text(was.replace('"0"', '"_"'))
-        want('good save', wait(lambda: 'edited pad2' in (e / 'status').read_text())); took.append(time.time() - t); good = (e / 'current.bnr').read_bytes(); want('current is new', good != first and (e / 'status').read_text().count('changed ') == 15)
-        pad.write_text(was[:50]); want('bad save', wait(lambda: '\nbad\n' in (e / 'status').read_text())); want('keeps the last good one', (e / 'current.bnr').read_bytes() == good and re.search(r'error \d+ \d+ pad2 ', (e / 'status').read_text()))
+        want('good save', wait(lambda: re.search('^edited .* pad2$', (e / 'status').read_text(), re.M))); took.append(time.time() - t); good = (e / 'current.bnr').read_bytes(); want('current is new', good != first and (e / 'status').read_text().count('\ncaller ') == 15)
+        pad.write_text(was[:50]); want('bad save', wait(lambda: '\nbad\n' in (e / 'status').read_text())); want('keeps the last good one', (e / 'current.bnr').read_bytes() == good and re.search(r'^error  [0-9a-f]{64} 0*[1-9]\d* \d{5} ', (e / 'status').read_text(), re.M) and (e / 'status').read_text().count('\ncaller ') == 15)
         (d / 'swap').write_text(was.replace('"0"', '"-"')); os.replace(d / 'swap', pad); want('replaced file', wait(lambda: '\ngood\n' in (e / 'status').read_text() and (e / 'current.bnr').read_bytes() not in (first, good)))
         c, s = tool(d / 'app.bnr'); want('second session refused', c == 1 and 'already being edited' in s)
     finally: code = stop(p) if p.poll() is None else 'gone'
     want('clean stop', code == 0)
-    p = subprocess.Popen([TOOL, str(d / 'app.bnr')], stdout=open(d / 'log', 'w'), stderr=subprocess.STDOUT); want('resume', wait(lambda: 'edited pad2' in (d / 'log').read_text())); stop(p)
+    p = subprocess.Popen([TOOL, str(d / 'app.bnr'), '--no-viewer'], stdout=open(d / 'log', 'w'), stderr=subprocess.STDOUT); want('resume', wait(lambda: 'edited pad2' in (d / 'log').read_text())); stop(p)
     (d / 'app.bnr').write_bytes(b'x'); c, s = tool(d / 'app.bnr'); want('changed original', c == 1 and 'has changed since' in s)
     want('no leftovers', sorted(x.name for x in d.iterdir()) == ['app.bnr', 'app.edit', 'log']); return [x for x in out if x], len(out), took[0]
 

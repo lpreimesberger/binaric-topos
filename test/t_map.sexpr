@@ -27,7 +27,7 @@
             (%near (call @tp_map_focus %fit %map %i))
             (%s (select (prim eq %i -18) %fit (select (prim eq %i -9) %tiny %near)))
             (%sx (call @tp_ss %s 5 (select (prim lt %i 0) 0 %i)))
-            ((%fk %fr) (call @tp_draw_viewer %sx %f %n %tb %ce %ca #x"" #x"" #x"" #x"" #x"" #x"" #x"" %pk %map))
+            ((%fk %fr) (call @tp_draw_viewer %sx %f %n %tb %ce %ca #x"" #x"" #x"" #x"" #x"" #x"" #x"" %pk %map #x"" #x""))
             (%fb (select %fk %fr #x""))
             (%lf (call @tp_w32 (prim bytes_len %fb)))
             ((%h2 %wk %wn) (bedrock fs_write %hh (prim bytes_concat %lf %fb)))
