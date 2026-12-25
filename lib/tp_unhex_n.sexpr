@@ -1,0 +1,22 @@
+; SPDX-FileCopyrightText: Copyright (c) 2026 Creative Artistic Technology (CAT) Camp, Lee Preimesberger
+; SPDX-License-Identifier: MIT
+; Reads a JSON string of exactly %n bytes in lowercase hex, its opening quote at %p: (ok, bytes).
+(program [] ((%f bytes) (%p i64) (%n i64)) -> (bool bytes)
+  (%tab (const bytes #x"808080808080808080808080808080808080808080808080808080808080808080808080808080808080808080808080000102030405060708098080808080808080808080808080808080808080808080808080808080808080808080808080800a0b0c0d0e0f808080808080808080808080808080808080808080808080808080808080808080808080808080808080808080808080808080808080808080808080808080808080808080808080808080808080808080808080808080808080808080808080808080808080808080808080808080808080808080808080808080808080808080808080808080808080808080808080808080808080808080"))
+  ((%bk %b0) (prim buf_new %n 0))
+  ((%q0 %c0) (prim bytes_at %f %p))
+  ((%q1 %c1) (prim bytes_at %f (prim add (prim add %p 1) (prim shl %n 1))))
+  (%go (prim and (prim and %bk (prim lt 0 %n)) (prim and (prim and %q0 (prim eq %c0 34)) (prim and %q1 (prim eq %c1 34)))))
+  ((%i9 %ok9 %b9)
+    (theta ((%i i64 0) (%ok bool %go) (%b buf %b0))
+      (%o (prim add (prim add %p 1) (prim shl %i 1)))
+      ((%k0 %a) (prim bytes_at %f %o))
+      ((%k1 %c) (prim bytes_at %f (prim add %o 1)))
+      ; Digit values, 128 for anything else.
+      ((%t0 %h) (prim bytes_at %tab %a)) ((%t1 %l) (prim bytes_at %tab %c))
+      (%g (prim and %ok (prim lt (prim bitor %h %l) 16)))
+      ((%b2 %k) (prim buf_set %b %i (prim bitand (prim bitor (prim shl %h 4) %l) 255)))
+      (%i2 (prim add %i 1))
+      (results (prim and %g (prim lt %i2 %n)) %i2 %g %b2)))
+  (%r (prim buf_freeze %b9))
+  (results %ok9 (select %ok9 %r #x"")))

@@ -1,0 +1,14 @@
+; SPDX-FileCopyrightText: Copyright (c) 2026 Creative Artistic Technology (CAT) Camp, Lee Preimesberger
+; SPDX-License-Identifier: MIT
+; Checks a signature over 32-byte digest %dg made for purpose %ctx: 1 valid, 2 invalid, 0 a kind of key we do not know.
+(program [crypto] ((%alg i64) (%pk bytes) (%ctx bytes) (%dg bytes) (%sig bytes)) -> (i64)
+  (%r
+    (if (prim eq %alg 2)
+      (then (%v (bedrock verify_mldsa87_ctx %pk %dg %ctx %sig)) (results (select %v 1 2)))
+      (else
+        (%z
+          (if (prim eq %alg 1)
+            (then (%v (bedrock verify_ed25519 %pk (prim bytes_concat %ctx #x"00" %dg) %sig)) (results (select %v 1 2)))
+            (else (results 0))))
+        (results %z))))
+  (results %r))

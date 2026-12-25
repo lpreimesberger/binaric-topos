@@ -1,0 +1,21 @@
+; SPDX-FileCopyrightText: Copyright (c) 2026 Creative Artistic Technology (CAT) Camp, Lee Preimesberger
+; SPDX-License-Identifier: MIT
+; The top bar's words on a bundle's signature: a colour byte, then text. %sg is from @tp_sigs, %who names a trusted signer
+; or is empty. A cell that does not match its hash is not what was signed, whatever the signature says.
+(program [] ((%sg bytes) (%who bytes) (%n i64) (%cells bytes)) -> (bytes)
+  (%v (call @tp_u32 %sg 0))
+  ((%i9 %bad)
+    (theta ((%i i64 0) (%b bool false))
+      (%fl (call @tp_u32 %cells (prim add (prim shl %i 5) 20)))
+      (%x (prim and (prim lt %i %n) (prim eq (prim bitand %fl 4) 4)))
+      (%i2 (prim add %i 1))
+      (results (prim and (prim not %x) (prim lt %i2 %n)) %i2 %x)))
+  ((%k %fp) (prim bytes_slice %sg 4 6))
+  (%hx (call @tp_hex %fp))
+  (%ours (prim lt 0 (prim bytes_len %who)))
+  (%good (prim bytes_concat (prim str_as_bytes "signed by ") %who))
+  (%some (prim bytes_concat (prim str_as_bytes "signed, unknown key ") %hx (prim str_as_bytes "…")))
+  (results (prim bytes_concat
+    (prim bytes_of_u8 (select %bad 13 (select (prim eq %v 1) (select %ours 15 11) (select (prim eq %v 2) 13 (select (prim eq %v 3) 11 9)))))
+    (select %bad (prim str_as_bytes "CONTENTS CHANGED") (select (prim eq %v 1) (select %ours %good %some)
+      (prim str_as_bytes (select (prim eq %v 2) "SIGNATURE INVALID" (select (prim eq %v 3) "signature of an unknown kind" "unsigned"))))))))

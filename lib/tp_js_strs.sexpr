@@ -1,0 +1,25 @@
+; SPDX-FileCopyrightText: Copyright (c) 2026 Creative Artistic Technology (CAT) Camp, Lee Preimesberger
+; SPDX-License-Identifier: MIT
+; The JSON array of strings at %p as the compiler signs it: (ok, u32 count, then each text after its u32 length).
+; A missing array, %p below 1, is empty.
+(program [] ((%j bytes) (%p i64)) -> (bool bytes)
+  ((%k0 %c0) (prim bytes_at %j %p)) ((%k1 %c1) (prim bytes_at %j (prim add %p 1)))
+  (%none (prim lt %p 1))
+  (%open (prim and %k0 (prim eq %c0 91)))
+  (%empty (prim or %none (prim and %open (prim and %k1 (prim eq %c1 93)))))
+  ((%ok9 %n9 %o9)
+    (if (prim or %empty (prim not %open))
+      (then (results %empty 0 #x""))
+      (else
+        ((%q8 %ok8 %n8 %o8)
+          (theta ((%q i64 (prim add %p 1)) (%ok bool true) (%n i64 0) (%o bytes #x""))
+            ((%sk %s) (call @tp_js_str %j %q))
+            (%l (call @tp_w32 (prim bytes_len %s)))
+            (%e (call @tp_js_skip %j %q))
+            ((%k %c) (prim bytes_at %j %e))
+            (%more (prim and %k (prim eq %c 44)))
+            (%g (prim and %sk (prim or %more (prim and %k (prim eq %c 93)))))
+            (results (prim and %g %more) (prim add %e 1) %g (prim add %n 1) (prim bytes_concat %o %l %s))))
+        (results %ok8 %n8 %o8))))
+  (%h (call @tp_w32 %n9))
+  (results %ok9 (prim bytes_concat %h %o9)))

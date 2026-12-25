@@ -1,8 +1,8 @@
 ; SPDX-FileCopyrightText: Copyright (c) 2026 Creative Artistic Technology (CAT) Camp, Lee Preimesberger
 ; SPDX-License-Identifier: MIT
 ; The bundle screen: index, source, graph or map, and inspector. %ed is the status file of topos-edit, empty when not
-; editing, and %errs its problems from @tp_status.
-(program [] ((%s bytes) (%f bytes) (%n i64) (%cells bytes) (%ce bytes) (%ca bytes) (%view bytes) (%query bytes) (%text bytes) (%lines bytes) (%rows bytes) (%fname bytes) (%hood bytes) (%pk bytes) (%map bytes) (%ed bytes) (%errs bytes)) -> (bool bytes)
+; editing, and %errs its problems from @tp_status. %sig is from @tp_sig_text.
+(program [] ((%s bytes) (%f bytes) (%n i64) (%cells bytes) (%ce bytes) (%ca bytes) (%view bytes) (%query bytes) (%text bytes) (%lines bytes) (%rows bytes) (%fname bytes) (%hood bytes) (%pk bytes) (%map bytes) (%ed bytes) (%errs bytes) (%sig bytes)) -> (bool bytes)
   (%edit (prim lt 0 (prim bytes_len %ed)))
   (%e0 (call @tp_u32 %errs 0)) (%e1 (call @tp_u32 %errs 4))
   (%e2 (call @tp_num %e0)) (%e3 (call @tp_num %e1))
@@ -22,7 +22,9 @@
   (%w (call @tp_sg %s 1))
   ((%b1 %c1) (call @tp_lbl %b0 %c0 248 10 28 28 1 18 (select (prim lt 0 %hp) 10 18) (prim str_as_bytes "‹")))
   ((%b2 %c2) (call @tp_lbl %b1 %c1 280 10 28 28 1 18 (select (prim lt (prim add %hp 1) %hc) 10 18) (prim str_as_bytes "›")))
-  ((%b3 %c3) (call @tp_lbl %b2 %c2 (prim sub %w 292) 0 280 48 2 11 11 (prim str_as_bytes "signatures not checked")))
+  ((%sk %sc) (prim bytes_at %sig 0))
+  ((%sk1 %st) (prim bytes_slice %sig 1 (prim sub (prim bytes_len %sig) 1)))
+  ((%b3 %c3) (call @tp_lbl %b2 %c2 (prim sub %w 292) 0 280 48 2 11 %sc %st))
   ((%x %q1 %vis %q3 %q4) (call @tp_geo %s))
   ((%b4 %c4) (call @tp_draw_index %b3 %c3 %s %f %cells %ce %view %query))
   (%gr0 (call @tp_sg %s 17)) (%one (call @tp_sg %s 18))

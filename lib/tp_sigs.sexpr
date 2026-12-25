@@ -1,0 +1,39 @@
+; SPDX-FileCopyrightText: Copyright (c) 2026 Creative Artistic Technology (CAT) Camp, Lee Preimesberger
+; SPDX-License-Identifier: MIT
+; Checks the bundle's own signatures: a u32 verdict, then the 32-byte SHA-256 of each key that signed correctly.
+; Verdicts: 0 unsigned, 1 valid, 2 at least one is wrong or unreadable, 3 only kinds of key we do not know.
+; They sign the names and hashes of the roots, and through the hashes every cell a root reaches.
+(program [crypto] ((%f bytes) (%sec bytes)) -> (bytes)
+  (%ro (call @tp_u32 %sec 0)) (%rl (call @tp_u32 %sec 4))
+  (%so (call @tp_u32 %sec 40)) (%sl (call @tp_u32 %sec 44))
+  (%ctx (prim str_as_bytes "binaric-bundle-v1"))
+  (%r
+    (if (prim lt 0 %sl)
+      (then
+        ((%rk %roots) (prim bytes_slice %f %ro %rl))
+        ((%sk %s) (prim bytes_slice %f %so %sl))
+        (%id (call @blake3_hash (prim bytes_concat %ctx %roots)))
+        (%n (call @tp_u32 %s 0))
+        ((%i9 %at9 %bad9 %fp9)
+          (theta ((%i i64 0) (%at i64 4) (%bad bool false) (%fp bytes #x""))
+            (%in (prim lt %i %n))
+            (%alg (call @tp_u16 %s %at))
+            (%pl (call @tp_u32 %s (prim add %at 2)))
+            ((%k0 %key) (prim bytes_slice %s (prim add %at 6) %pl))
+            (%a2 (prim add (prim add %at 6) %pl))
+            (%gl (call @tp_u32 %s %a2))
+            ((%k1 %sig) (prim bytes_slice %s (prim add %a2 4) %gl))
+            (%whole (prim and %k0 %k1))
+            (%v
+              (if (prim and %in %whole)
+                (then (%z (call @tp_check_sig %alg %key %ctx %id %sig)) (results %z))
+                (else (results (select %in 2 0)))))
+            (%h (bedrock sha256 %key))
+            (%i2 (prim add %i 1))
+            (results (prim and %whole (prim lt %i2 %n)) %i2 (select %in (prim add (prim add %a2 4) %gl) %at) (prim or %bad (prim eq %v 2))
+              (select (prim eq %v 1) (prim bytes_concat %fp %h) %fp))))
+        (%wrong (prim or %bad9 (prim not (prim eq %at9 %sl))))
+        (%c (call @tp_w32 (select %wrong 2 (select (prim lt 0 (prim bytes_len %fp9)) 1 (select (prim eq %n 0) 0 3)))))
+        (results (prim bytes_concat %c %fp9)))
+      (else (results #x"00000000"))))
+  (results %r))

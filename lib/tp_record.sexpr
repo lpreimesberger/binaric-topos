@@ -1,0 +1,60 @@
+; SPDX-FileCopyrightText: Copyright (c) 2026 Creative Artistic Technology (CAT) Camp, Lee Preimesberger
+; SPDX-License-Identifier: MIT
+; Checks the author's signature on the package record at %p: 1 valid, 2 invalid, 0 not checkable.
+; The signature covers a binary form of the record (canonical_record_bytes in pkg.rs), rebuilt here field by field.
+(program [crypto] ((%j bytes) (%p i64)) -> (i64)
+  (%z (call @tp_zeros 64))
+  ; Where each value starts. The signature comes last of what we need, so its long value is not walked.
+  ((%m9 %b9)
+    (theta ((%m i64 (prim add %p 1)) (%b buf %z))
+      ((%ks %kl %v0) (call @tp_js_key %j %m))
+      ((%k %key) (prim bytes_slice %j %ks %kl))
+      (%s (prim lt 0 %v0))
+      (%slot (select (prim bytes_eq %key (prim str_as_bytes "author")) 0 (select (prim bytes_eq %key (prim str_as_bytes "name")) 1
+        (select (prim bytes_eq %key (prim str_as_bytes "seq")) 2 (select (prim bytes_eq %key (prim str_as_bytes "bundle_id")) 3
+        (select (prim bytes_eq %key (prim str_as_bytes "hash_version")) 4 (select (prim bytes_eq %key (prim str_as_bytes "root_hashes")) 5
+        (select (prim bytes_eq %key (prim str_as_bytes "effects")) 6 (select (prim bytes_eq %key (prim str_as_bytes "entry_caps")) 7
+        (select (prim bytes_eq %key (prim str_as_bytes "root_signatures")) 8 (select (prim bytes_eq %key (prim str_as_bytes "summary")) 9
+        (select (prim bytes_eq %key (prim str_as_bytes "license")) 10 (select (prim bytes_eq %key (prim str_as_bytes "copyright")) 11
+        (select (prim bytes_eq %key (prim str_as_bytes "signature")) 12 -1))))))))))))))
+      (%b2 (call @tp_put32 %b (select (prim and %s (prim lt -1 %slot)) (prim shl %slot 2) -4) %v0))
+      (%nx
+        (if (prim or (prim not %s) (prim eq %slot 12))
+          (then (results -1))
+          (else ((%a %c %d %e %n) (call @tp_js_member %j %m)) (results %n))))
+      (results (prim lt 0 %nx) %nx %b2)))
+  (%t (prim buf_freeze %b9))
+  (%au (call @tp_u32 %t 0)) (%sg (call @tp_u32 %t 48))
+  ((%x0 %y0) (call @tp_js_find %j (prim add %au 1) (prim str_as_bytes "alg_id")))
+  ((%x1 %y1) (call @tp_js_find %j (prim add %au 1) (prim str_as_bytes "pubkey_hex")))
+  ((%x2 %y2) (call @tp_js_find %j (prim add %sg 1) (prim str_as_bytes "alg_id")))
+  ((%x3 %y3) (call @tp_js_find %j (prim add %sg 1) (prim str_as_bytes "sig_hex")))
+  (%alg (call @tp_js_int %j %x0)) (%alg2 (call @tp_js_int %j %x2))
+  (%pq (prim eq %alg 2))
+  ((%g0 %key) (call @tp_unhex_n %j %x1 (select %pq 2592 32)))
+  ((%g1 %sig) (call @tp_unhex_n %j %x3 (select %pq 4627 64)))
+  (%o1 (call @tp_u32 %t 4)) (%o2 (call @tp_u32 %t 8)) (%o3 (call @tp_u32 %t 12)) (%o4 (call @tp_u32 %t 16)) (%o5 (call @tp_u32 %t 20)) (%o6 (call @tp_u32 %t 24))
+  (%o7 (call @tp_u32 %t 28)) (%o8 (call @tp_u32 %t 32)) (%o9 (call @tp_u32 %t 36)) (%oa (call @tp_u32 %t 40)) (%ob (call @tp_u32 %t 44))
+  ((%g2 %name) (call @tp_js_str %j %o1)) (%seq (call @tp_js_int %j %o2)) ((%g3 %bid) (call @tp_unhex_n %j %o3 32)) (%hv (call @tp_js_int %j %o4))
+  ((%g4 %hashes) (call @tp_rec_roots %j %o5 false)) ((%g5 %eff) (call @tp_js_effs %j %o6)) ((%g6 %caps) (call @tp_js_strs %j %o7))
+  ((%g7 %faces) (call @tp_rec_roots %j %o8 true)) ((%g8 %sum) (call @tp_js_str %j %o9)) ((%g9 %lic) (call @tp_js_str %j %oa)) ((%ga %cop) (call @tp_js_strs %j %ob))
+  (%ok (prim and (prim and (prim and (prim and %g0 %g1) (prim and %g2 %g3)) (prim and (prim and %g4 %g5) (prim and %g6 %g7)))
+    (prim and (prim and %g8 %g9) (prim and %ga (prim and (prim lt 0 %seq) (prim lt 0 %hv))))))
+  (%wa (call @tp_w32 (prim bitor %alg (prim shl (prim bytes_len %key) 16))))
+  (%wk (call @tp_w32 (prim shr_u (prim bytes_len %key) 16)))
+  ((%wq %wk2) (prim bytes_slice %wk 0 2))
+  (%wn (call @tp_w32 (prim bytes_len %name))) (%ws (call @tp_w64 %seq)) (%wh (call @tp_w32 %hv)) (%we (call @tp_w64 %eff))
+  (%wu (call @tp_w32 (prim bytes_len %sum))) (%wl (call @tp_w32 (prim bytes_len %lic)))
+  (%r
+    (if (prim and %ok (prim eq %alg %alg2))
+      (then
+        (%ctx (prim str_as_bytes "binaric-pkg-record-v1"))
+        (%dg (call @blake3_hash (prim bytes_concat %ctx #x"00" %wa %wk2 %key %wn %name %ws %bid %wh %hashes %we %caps %faces %wu %sum %wl %lic %cop)))
+        (%h (bedrock sha256 %key))
+        ; The key's fingerprint is written right after it, and must be its own.
+        ((%x4 %y4) (call @tp_js_find %j (prim add (prim add %x1 (prim shl (prim bytes_len %key) 1)) 3) (prim str_as_bytes "pubkey_sha256")))
+        ((%fk %fp) (call @tp_unhex_n %j %x4 32))
+        (%v (call @tp_check_sig %alg %key %ctx %dg %sig))
+        (results (select (prim and %fk (prim bytes_eq %h %fp)) %v 2)))
+      (else (results (select %ok 2 0)))))
+  (results %r))

@@ -1,8 +1,9 @@
 ; SPDX-FileCopyrightText: Copyright (c) 2026 Creative Artistic Technology (CAT) Camp, Lee Preimesberger
 ; SPDX-License-Identifier: MIT
 ; Marks cells that claim to come from a package, following bundle.rs: (cell table, package rows of @tp_origin).
-; Nothing is verified here, so every package's claim spreads along its calls.
-(program [] ((%f bytes) (%sec bytes) (%n i64) (%cells bytes) (%ce bytes)) -> (bytes bytes)
+; A package row is the eight u32 of @tp_origin, the verdict of @tp_record (0 when there is no record), then seven zeros.
+; Only a package whose signature is valid spreads along its calls.
+(program [crypto] ((%f bytes) (%sec bytes) (%n i64) (%cells bytes) (%ce bytes)) -> (bytes bytes)
   (%po (call @tp_u32 %sec 64))
   (%pl (call @tp_u32 %sec 68))
   (%xo (call @tp_u32 %sec 8))
@@ -31,13 +32,19 @@
               (if (prim lt 0 %r9)
                 (then ((%a %b %c0) (call @tp_origin %whole %r9)) (results %a %b %c0))
                 (else (results #x"0000000000000000000000000000000000000000000000000000000000000000" -1 %e0))))
-            (%id0 (prim shr_u (prim bytes_len %pk) 5))
+            (%id0 (prim shr_u (prim bytes_len %pk) 6))
+            (%vd
+              (if (prim lt 0 %r9)
+                (then (%z (call @tp_record %whole %r9)) (results %z))
+                (else (results 0))))
+            (%tail (call @tp_rec32 %vd 0 0 0 0 0 0 0))
             ((%h9 %qe8 %t8 %q8)
               (theta ((%h i64 (select (prim lt 0 %rh) (prim add %rh 1) -1)) (%qx i64 %qe) (%tt buf %t) (%qq buf %q))
                 ((%ks %kl %vs %ve %nx) (call @tp_js_member %whole %h))
                 ((%hk %hash) (call @tp_unhex %whole (prim add %vs 1)))
                 (%id (call @tp_find_cell %f %ix %n %hash 0))
-                ((%ta %new) (call @tp_claim_pkg %tt (select (prim and %hk (prim lt 0 %vs)) %id -1) %id0))
+                ((%ta %new0) (call @tp_claim_pkg %tt (select (prim and %hk (prim lt 0 %vs)) %id -1) %id0))
+                (%new (prim and %new0 (prim eq %vd 1)))
                 (%qa (call @tp_put32 %qq (select %new (prim shl %qx 2) -4) %id))
                 (results (prim lt 0 %nx) %nx (prim add %qx (select %new 1 0)) %ta %qa)))
             ; The package ends after whatever follows its record.
@@ -48,7 +55,7 @@
                 (else (results %oe))))
             (%e (select (prim lt %p %last) (prim add %last 1) -1))
             ((%sk %sep) (prim bytes_at %whole %e))
-            (results (select (prim and %sk (prim eq %sep 44)) (prim add %e 1) -1) (prim add %e 1) (prim bytes_concat %pk %row) %qe8 %t8 %q8))
+            (results (select (prim and %sk (prim eq %sep 44)) (prim add %e 1) -1) (prim add %e 1) (prim bytes_concat %pk %row %tail) %qe8 %t8 %q8))
           (else (results -1 (prim add %p 1) %pk %qe %t %q))))
       (results (prim lt 0 %p2) %p2 %ae2 %pk2 %qe2 %t2 %q2)))
   ; Spread each claim to everything it calls, breadth first, callees in hash order.
@@ -84,7 +91,9 @@
     (if %isv2
       (then ((%a %e) (call @tp_js_find %whole (select (prim lt 0 %arr) (prim add %ae9 1) -1) (prim str_as_bytes "unverified_claims"))) (results %a))
       (else (results (select (prim lt 0 %pl) %po -1)))))
-  ; Claims made cell by cell. Equal name and sequence share a package row.
+  (%recs (prim shr_u (prim bytes_len %pk9) 6))
+  (%blank (call @tp_rec32 0 0 0 0 0 0 0 0))
+  ; Claims made cell by cell, never signed. They do not replace a package's. Claims with equal name and sequence share a row, apart from any signed one.
   ((%c9 %pk8 %t4)
     (theta ((%m i64 (select (prim lt 0 %claims) (prim add %claims 1) -1)) (%pk bytes %pk9) (%t buf %t3))
       ((%ks %kl %vs %ve %nx) (call @tp_js_member %whole %m))
@@ -94,22 +103,23 @@
             ((%hk %hash) (call @tp_unhex %whole %ks))
             (%id (call @tp_find_cell %f %ix %n %hash 0))
             ((%row %rh %oe) (call @tp_origin %whole %vs))
-            (%np (prim shr_u (prim bytes_len %pk) 5))
+            (%np (prim shr_u (prim bytes_len %pk) 6))
             (%no (call @tp_u32 %row 0)) (%nl (call @tp_u32 %row 4)) (%so (call @tp_u32 %row 8)) (%sl (call @tp_u32 %row 12))
             ((%a0 %nm) (prim bytes_slice %whole %no %nl))
             ((%a1 %sq) (prim bytes_slice %whole %so %sl))
             ((%j9 %hit)
               (theta ((%j i64 0) (%r i64 -1))
-                (%o (prim shl %j 5))
+                (%o (prim shl %j 6))
                 (%n1 (call @tp_u32 %pk %o)) (%l1 (call @tp_u32 %pk (prim add %o 4)))
                 (%n2 (call @tp_u32 %pk (prim add %o 8))) (%l2 (call @tp_u32 %pk (prim add %o 12)))
                 ((%b0 %x) (prim bytes_slice %whole %n1 %l1))
                 ((%b1 %y) (prim bytes_slice %whole %n2 %l2))
-                (%e (prim and (prim lt %j %np) (prim and (prim bytes_eq %x %nm) (prim bytes_eq %y %sq))))
+                (%rec0 (prim lt %j %recs))
+                (%e (prim and (prim and (prim lt %j %np) (prim not %rec0)) (prim and (prim bytes_eq %x %nm) (prim bytes_eq %y %sq))))
                 (%j2 (prim add %j 1))
                 (results (prim and (prim not %e) (prim lt %j2 %np)) %j2 (select %e %j -1))))
             ((%ta %new) (call @tp_claim_pkg %t (select %hk %id -1) (select (prim lt %hit 0) %np %hit)))
-            (results (select (prim and %new (prim lt %hit 0)) (prim bytes_concat %pk %row) %pk) %ta))
+            (results (select (prim and %new (prim lt %hit 0)) (prim bytes_concat %pk %row %blank) %pk) %ta))
           (else (results %pk %t))))
       (results (prim lt 0 %nx) %nx %pk2 %t2)))
   (%gone (prim buf_freeze %q3))

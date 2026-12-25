@@ -14,7 +14,7 @@ from test_hood import commands
 
 def model(b):
     """Group label per cell and depth per cell, worked out the slow, obvious way."""
-    callees, callers, _, _, _ = expect(b); _, _, _, idx, roots, names, _ = o.bundle(b); n = len(idx); pkg = packages(b, idx)
+    callees, callers, _, _, _ = expect(b); _, _, _, idx, roots, names, _ = o.bundle(b); n = len(idx); pkg = packages(b, idx)[0]
     nm = {}
     for k, h in names: nm.setdefault(h, k)
     for k, h in reversed(roots): nm[h] = k

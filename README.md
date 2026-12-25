@@ -16,14 +16,14 @@ A native viewer for Binaric `.bnr` bundles, written in Binaric and drawn with
 
 ## Run it
 
-You need `binaric` and `binaric-ui`, built from Binaric `1616dda` or later.
+You need `binaric` and `binaric-ui`, built from Binaric `f32b4e8` or later.
 
 ```sh
 binaric store export topos -o dist/topos.bnr      # after: mkdir -p dist
-binaric-ui run dist/topos.bnr --root topos --fs-root <folder with .bnr files> --width 1280 --height 720
+binaric-ui run dist/topos.bnr --root topos --fs-root <folder with .bnr files> --allow-trust --width 1280 --height 720
 ```
 
-The app can only see files under `--fs-root`.
+The app can only see files under `--fs-root`, and can read, but not change, your list of trusted keys.
 
 | Key or click | Does |
 | --- | --- |
@@ -42,9 +42,28 @@ The app can only see files under `--fs-root`.
 | `o`, or the logo | open another file |
 
 **Working:** file picker, cell index and search, source, callers, callees, runtime contracts, hash checks, history, the graph
-around a cell, the map of the whole bundle, marking cells that claim to come from a package, and editing with your own editor.
-**Not yet:** signature checks (package claims show as unverified), and adding or renaming cells while editing. The design is in
+around a cell, the map of the whole bundle, signature checks for bundles and
+packages, and editing with your own editor.
+**Not yet:** adding or renaming cells while editing. The design is in
 [docs/superpowers/specs](docs/superpowers/specs/2026-12-24-binaric-topos-design.md).
+
+## Signatures
+
+The top right corner is about the bundle, the badge on a package cell about that package.
+
+| Bundle | Package | Means |
+| --- | --- | --- |
+| `signed by <label>` | `TRUSTED` | the signature is right and the key is one you trust |
+| `signed, unknown key ...` | `SIGNED` | the signature is right, but it is not a key you trust |
+| `SIGNATURE INVALID` | `INVALID` | the signature is wrong: do not rely on it |
+| `CONTENTS CHANGED` | | a cell is not what its hash says, so not what was signed |
+| `unsigned` | `UNVERIFIED` | there is no signature to check |
+
+Add a key you trust with `binaric trust add <key.bpub.json> --label <name>`. For packages it must have the role `author`, which
+is the default; a bundle signer with only another role is shown with that role.
+
+A signature covers the names and contents of the roots and everything they call. The names of other cells are not signed.
+This view is for reading: `binaric bundle verify` checks more, and is what to use before running something.
 
 ## Edit a bundle
 

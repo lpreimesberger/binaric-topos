@@ -1,9 +1,10 @@
 ; SPDX-FileCopyrightText: Copyright (c) 2026 Creative Artistic Technology (CAT) Camp, Lee Preimesberger
 ; SPDX-License-Identifier: MIT
-; The label of a map group.
+; The label of a map group. A warning comes first, where a narrow box does not cut it off.
 (program [] ((%f bytes) (%cells bytes) (%pk bytes) (%kd i64) (%a i64) (%b i64)) -> (bytes)
   (%nm (call @tp_cell_name %f %cells (select (prim eq %kd 0) %a 0)))
   (%pg (call @tp_pkg %f %pk (prim shl (prim add %a 1) 16)))
+  ((%vd %by) (call @tp_verdict %pk (prim shl (prim add %a 1) 16)))
   ((%k %px) (prim bytes_slice %f %a %b))
   (results (select (prim eq %kd 0) %nm (select (prim eq %kd 1) (prim str_as_bytes "shared")
-    (select (prim eq %kd 2) (prim bytes_concat %px #x"2f") (select (prim eq %kd 3) (prim bytes_concat %pg (prim str_as_bytes ", unverified")) (prim str_as_bytes "not reached from a root")))))))
+    (select (prim eq %kd 2) (prim bytes_concat %px #x"2f") (select (prim eq %kd 3) (prim bytes_concat (prim str_as_bytes (select (prim eq %vd 2) "INVALID: " (select (prim eq %vd 0) "unverified: " ""))) %pg) (prim str_as_bytes "not reached from a root")))))))

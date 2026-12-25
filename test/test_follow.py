@@ -3,9 +3,10 @@
 # SPDX-FileCopyrightText: Copyright (c) 2026 Creative Artistic Technology (CAT) Camp, Lee Preimesberger
 """Checks that the viewer follows an edit and that topos-edit answers it. Screens after a live reload must equal those of a viewer
 that starts on the final state.   usage: test_follow.py   (needs dist/topos.bnr and dist/topos-unpack.bnr)"""
-import json, os, pathlib, pty, re, shutil, signal, subprocess, sys, tempfile, time
+import atexit, json, os, pathlib, pty, re, shutil, signal, subprocess, sys, tempfile, time
 from concurrent.futures import ThreadPoolExecutor
 ROOT = pathlib.Path(__file__).resolve().parent.parent
+NOBODY = pathlib.Path(tempfile.mkdtemp()); atexit.register(NOBODY.rmdir)   # an empty set of trusted keys
 sys.path.insert(0, str(ROOT / 'tools/oracle'))
 import bnrdec as o
 TOOL = str(ROOT / 'tools/topos-edit'); FIX = ROOT / 'fixtures/bnr/bhttpd.bnr'
@@ -26,7 +27,7 @@ def wait(what, seconds=60):
 
 def command(folder, events, png):
     ev = png.with_suffix('.json'); ev.write_text(json.dumps(events))
-    return ['binaric-ui', 'run', str(ROOT / 'dist/topos.bnr'), '--root', 'topos', '--fs-root', str(folder), '--width', '1280', '--height', '720', '--fuel', 'unlimited', '--screenshot', str(png), '--events', str(ev)]
+    return ['binaric-ui', 'run', str(ROOT / 'dist/topos.bnr'), '--root', 'topos', '--fs-root', str(folder), '--trust-dir', str(NOBODY), '--width', '1280', '--height', '720', '--fuel', 'unlimited', '--screenshot', str(png), '--events', str(ev)]
 def shot(d, name, folder, events):
     png = d / f'{name}.png'; r = subprocess.run(command(folder, events, png), capture_output=True, text=True, timeout=120)
     want(f'{name} runs', r.returncode == 0 and png.exists(), r.stderr); return png.read_bytes() if png.exists() else name.encode()

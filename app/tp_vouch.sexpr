@@ -1,0 +1,37 @@
+; SPDX-FileCopyrightText: Copyright (c) 2026 Creative Artistic Technology (CAT) Camp, Lee Preimesberger
+; SPDX-License-Identifier: MIT
+; Looks the signers up in the user's trusted keys: (trust, the top bar's words as in @tp_sig_text, package rows).
+; A package whose signature is valid and whose author's key is trusted as an author gets verdict 3 and, in the two fields
+; after it, the offset and length of the key's label, which is added behind the rows.
+(program [trust] ((%t (cap trust)) (%f bytes) (%sg bytes) (%pk bytes) (%n i64) (%cells bytes)) -> ((cap trust) bytes bytes)
+  (%ns (prim shr_u (prim bytes_len %sg) 5))
+  ((%i9 %t1 %who)
+    (theta ((%i i64 0) (%tt (cap trust) %t) (%w bytes #x""))
+      ((%k %fp) (prim bytes_slice %sg (prim add 4 (prim shl %i 5)) 32))
+      ((%ta %hit %alg %key %lb %ro %er) (bedrock trust_lookup %tt %fp))
+      (%role (prim bytes_concat (prim str_as_bytes %lb) #x"2028" (prim str_as_bytes %ro) #x"29"))
+      ; Say so when the key is trusted for something else than writing code.
+      (%au (call @tp_has (prim str_as_bytes %ro) (prim str_as_bytes "author")))
+      (%ok (prim and %k %hit))
+      (%i2 (prim add %i 1))
+      (results (prim and (prim not %ok) (prim lt %i2 %ns)) %i2 %ta (select %ok (select %au (prim str_as_bytes %lb) %role) #x""))))
+  (%np (prim shr_u (prim bytes_len %pk) 6))
+  (%b0 (prim buf_of_bytes %pk))
+  ((%j9 %t2 %b9 %pool)
+    (theta ((%j i64 0) (%tt (cap trust) %t1) (%b buf %b0) (%p bytes #x""))
+      (%o (prim shl %j 6))
+      (%v (call @tp_u32 %pk (prim add %o 32)))
+      (%fo (call @tp_u32 %pk (prim add %o 24)))
+      ((%hk %fp) (call @tp_unhex %f %fo))
+      (%ask (prim and (prim lt %j %np) (prim and (prim eq %v 1) %hk)))
+      ((%ta %hit %alg %key %lb %ro %er) (bedrock trust_lookup %tt (select %ask %fp #x"")))
+      (%au (call @tp_has (prim str_as_bytes %ro) (prim str_as_bytes "author")))
+      (%ok (prim and %ask (prim and %hit %au)))
+      (%lt (prim str_as_bytes %lb))
+      (%rec (call @tp_rec32 3 (prim add (prim bytes_len %pk) (prim bytes_len %p)) (prim bytes_len %lt) 0 0 0 0 0))
+      ((%b2 %wk) (prim buf_write %b (select %ok (prim add %o 32) -1) %rec))
+      (%j2 (prim add %j 1))
+      (results (prim lt %j2 %np) %j2 %ta %b2 (select %ok (prim bytes_concat %p %lt) %p))))
+  (%rows (prim buf_freeze %b9))
+  (%x (call @tp_sig_text %sg %who %n %cells))
+  (results %t2 %x (prim bytes_concat %rows %pool)))

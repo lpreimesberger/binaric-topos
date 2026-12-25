@@ -1,0 +1,27 @@
+; SPDX-FileCopyrightText: Copyright (c) 2026 Creative Artistic Technology (CAT) Camp, Lee Preimesberger
+; SPDX-License-Identifier: MIT
+; The JSON object of roots at %p as the compiler signs it: (ok, u32 count, then each name after its u32 length with either
+; its 32-byte hash or, when %sigs, its interface).
+(program [] ((%j bytes) (%p i64) (%sigs bool)) -> (bool bytes)
+  ((%m9 %ok9 %n9 %o9)
+    (theta ((%m i64 (select (prim lt 0 %p) (prim add %p 1) -1)) (%ok bool true) (%n i64 0) (%o bytes #x""))
+      ((%ks %kl %vs %ve %nx) (call @tp_js_member %j %m))
+      ((%k0 %name) (call @tp_js_str %j (prim sub %ks 1)))
+      (%nl (call @tp_w32 (prim bytes_len %name)))
+      (%has (prim lt 0 %vs))
+      ((%k1 %body)
+        (if (prim and %has %sigs)
+          (then
+            (%q (prim add %vs 1))
+            ((%a0 %e0) (call @tp_js_find %j %q (prim str_as_bytes "args"))) ((%a1 %e1) (call @tp_js_find %j %q (prim str_as_bytes "results")))
+            ((%a2 %e2) (call @tp_js_find %j %q (prim str_as_bytes "declared_effects"))) ((%a3 %e3) (call @tp_js_find %j %q (prim str_as_bytes "derived_effects")))
+            ((%a4 %e4) (call @tp_js_find %j %q (prim str_as_bytes "entry_caps")))
+            ((%g0 %s0) (call @tp_js_strs %j %a0)) ((%g1 %s1) (call @tp_js_strs %j %a1))
+            ((%g2 %s2) (call @tp_js_effs %j %a2)) ((%g3 %s3) (call @tp_js_effs %j %a3)) ((%g4 %s4) (call @tp_js_strs %j %a4))
+            (%w2 (call @tp_w64 %s2)) (%w3 (call @tp_w64 %s3))
+            (results (prim and (prim and %g0 %g1) (prim and (prim and %g2 %g3) %g4)) (prim bytes_concat %s0 %s1 %w2 %w3 %s4)))
+          (else ((%a %b) (call @tp_unhex_n %j %vs 32)) (results %a %b))))
+      (%g (prim and %ok (prim and %has (prim and %k0 %k1))))
+      (results (prim and %g (prim lt 0 %nx)) %nx %g (prim add %n 1) (prim bytes_concat %o %nl %name %body))))
+  (%h (call @tp_w32 %n9))
+  (results %ok9 (prim bytes_concat %h %o9)))

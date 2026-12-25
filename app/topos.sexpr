@@ -1,8 +1,9 @@
 ; SPDX-FileCopyrightText: Copyright (c) 2026 Creative Artistic Technology (CAT) Camp, Lee Preimesberger
 ; SPDX-License-Identifier: MIT
-; Topos: browse a .bnr bundle. Start with binaric-ui run dist/topos.bnr --root topos --fs-root <folder>. In a folder made
+; Topos: browse a .bnr bundle. Start with binaric-ui run dist/topos.bnr --root topos --fs-root <folder>
+; --allow-trust. In a folder made
 ; by tools/topos-edit it follows that edit instead of showing the file picker.
-(program [ui fs] ((%w0 (cap window)) (%r0 (cap fs_root))) -> ((cap window) (cap fs_root))
+(program [ui fs crypto trust] ((%w0 (cap window)) (%r0 (cap fs_root)) (%t0 (cap trust))) -> ((cap window) (cap fs_root) (cap trust))
   ((%w1 %sw %sh %scale) (bedrock ui_size %w0))
   ((%w2 %tk %te) (bedrock ui_set_title %w1 "Topos"))
   (%z (call @tp_zeros 128))
@@ -15,12 +16,12 @@
   ((%r1 %lok %blob0 %items0) (call @tp_list_dir %r0 #x""))
   (%st0 (call @tp_ss %z5 16 (select %lok 0 91)))
   ; %tm and %ed follow topos-edit: %tm is the stamp of its status file (-1 not looked yet, 0 none), %ed the file.
-  ((%wf %rf %x0 %x1 %x2 %x3 %x4 %x5 %x6 %x7 %x8 %x9 %xa %xb %xc %xd %xe %xf %xg %xh %xi %xj %xk %xl %xm %xn %xo %xp)
-    (theta ((%w (cap window) %w2) (%r (cap fs_root) %r1) (%first bool true) (%st bytes %st0) (%path bytes #x"")
+  ((%wf %rf %tf %x0 %x1 %x2 %x3 %x4 %x5 %x6 %x7 %x8 %x9 %xa %xb %xc %xd %xe %xf %xg %xh %xi %xj %xk %xl %xm %xn %xo %xp %xq)
+    (theta ((%w (cap window) %w2) (%r (cap fs_root) %r1) (%tr (cap trust) %t0) (%first bool true) (%st bytes %st0) (%path bytes #x"")
             (%blob bytes %blob0) (%items bytes %items0) (%f bytes #x"") (%ix i64 0) (%n i64 0) (%cells bytes #x"")
             (%ce bytes #x"") (%ca bytes #x"") (%us bytes #x"") (%order bytes #x"") (%view bytes #x"") (%query bytes #x"")
             (%text bytes #x"") (%lines bytes #x"") (%rows bytes #x"") (%hist bytes #x"") (%fname bytes #x"") (%pk bytes #x"") (%hood bytes #x"") (%map bytes #x"")
-            (%tm i64 -1) (%ed bytes #x"") (%errs bytes #x""))
+            (%tm i64 -1) (%ed bytes #x"") (%errs bytes #x"") (%sig bytes #x""))
       ((%wa %kind %ea %eb %ec %es) (bedrock ui_poll_event %w (select (prim or %first (prim lt %tm 0)) 0 (select (prim eq %tm 0) -1 500))))
       (%et (prim str_as_bytes %es))
       (%np (prim shr_u (prim bytes_len %items) 4))
@@ -42,18 +43,23 @@
       (%down (call @tp_join %path %nm))
       (%file (prim and (prim eq %cmd 2) (prim eq %kd 1)))
       (%dir (prim and (prim eq %cmd 2) (prim not %file)))
-      ((%rq %code %f1 %ix1 %n1 %cells1 %ce1 %ca1 %us1 %order1 %pk1)
+      ((%rq %code %f1 %ix1 %n1 %cells1 %ce1 %ca1 %us1 %order1 %pk1 %sg1)
         (if (prim or %file %news)
           (then
-            ((%a %b %c %d %e %g %h %i %j %k %l) (call @tp_load %rp (select %news (prim str_as_bytes "current.bnr") %down) (select %news %f #x"")))
-            (results %a %b %c %d %e %g %h %i %j %k %l))
-          (else (results %rp 99 #x"" 0 0 #x"" #x"" #x"" #x"" #x"" #x""))))
+            ((%a %b %c %d %e %g %h %i %j %k %l %m) (call @tp_load %rp (select %news (prim str_as_bytes "current.bnr") %down) (select %news %f #x"")))
+            (results %a %b %c %d %e %g %h %i %j %k %l %m))
+          (else (results %rp 99 #x"" 0 0 #x"" #x"" #x"" #x"" #x"" #x"" #x""))))
       (%got (prim eq %code 0))
       (%re (prim and %got (prim and %news (prim not %was))))
       (%new (prim and %got (prim not %re)))
       (%bad (prim and (prim not %got) (prim or %file (prim and %news %was))))
       (%f2 (select %got %f1 %f)) (%ix2 (select %got %ix1 %ix)) (%n2 (select %got %n1 %n)) (%cellsa (select %got %cells1 %cells))
-      (%ce2 (select %got %ce1 %ce)) (%ca2 (select %got %ca1 %ca)) (%us2 (select %got %us1 %us)) (%order2 (select %got %order1 %order)) (%pk2 (select %got %pk1 %pk))
+      (%ce2 (select %got %ce1 %ce)) (%ca2 (select %got %ca1 %ca)) (%us2 (select %got %us1 %us)) (%order2 (select %got %order1 %order))
+      ; Whose signatures are they?
+      ((%tr2 %sig2 %pk2)
+        (if %got
+          (then ((%a %b %c) (call @tp_vouch %tr %f1 %sg1 %pk1 %n1 %cells1)) (results %a %b %c))
+          (else (results %tr %sig %pk))))
       ((%rr %path2 %blob2 %items2 %derr)
         (if %dir
           (then
@@ -209,10 +215,10 @@
             ((%ok %frame)
               (if (prim eq %scr 0)
                 (then ((%a %b) (call @tp_draw_picker %s4 %path2 %blob2 %items2)) (results %a %b))
-                (else ((%a %b) (call @tp_draw_viewer %s4 %f2 %n2 %cells2 %ce2 %ca2 %view2 %q1 %text2 %lines2 %rows2 %fname2 %hood2 %pk2 %map2 %ed2 %errs2)) (results %a %b))))
+                (else ((%a %b) (call @tp_draw_viewer %s4 %f2 %n2 %cells2 %ce2 %ca2 %view2 %q1 %text2 %lines2 %rows2 %fname2 %hood2 %pk2 %map2 %ed2 %errs2 %sig2)) (results %a %b))))
             ((%wc %pok %pe) (bedrock ui_present %wa %frame))
             (results %wc))
           (else (results %wa))))
-      (results (prim not (prim eq %cmd 1)) %wb %rw false %s4 %path2 %blob2 %items2 %f2 %ix2 %n2 %cells2 %ce2 %ca2 %us2 %order2 %view2 %q1
-        %text2 %lines2 %rows2 %hist2 %fname2 %pk2 %hood2 %map2 %tm2 %ed2 %errs2)))
-  (results %wf %rf))
+      (results (prim not (prim eq %cmd 1)) %wb %rw %tr2 false %s4 %path2 %blob2 %items2 %f2 %ix2 %n2 %cells2 %ce2 %ca2 %us2 %order2 %view2 %q1
+        %text2 %lines2 %rows2 %hist2 %fname2 %pk2 %hood2 %map2 %tm2 %ed2 %errs2 %sig2)))
+  (results %wf %rf %tf))

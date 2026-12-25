@@ -13,7 +13,7 @@ bundle directly: no compiler, no exported JSON. `../topos` is the reference for 
 
 Vocabulary follows topos: **bundle**, **cell**, **sealed cell**, **bedrock**, **readout**.
 
-**Not in scope:** writing `.bnr` files, checking types or signatures, light/phosphor themes,
+**Not in scope:** writing `.bnr` files, checking types, light/phosphor themes,
 native file dialogs, drag and drop, the clipboard.
 
 ## 2. Constraints
@@ -21,7 +21,7 @@ native file dialogs, drag and drop, the clipboard.
 | Constraint | Consequence |
 | --- | --- |
 | `binaric-ui` grants only `(cap window)` and, with `--fs-root`, `(cap fs_root)` | In-app file picker; no calling the compiler |
-| Only effects `ui` and `fs` are admitted | Signatures cannot be verified; the UI says "not checked" |
+| Only effects `ui` and `fs` were admitted | Signatures could not be verified. Since Binaric `f32b4e8` they can, see "Signatures" |
 | No recursion, maps or arrays | Packed tables in `bytes`; explicit stacks in a `buf` |
 | `buf_new` stops at 65,535 bytes | Larger tables start from `buf_of_bytes` of a zero block |
 | 4,096 draw commands and 256 KiB per frame | Draw only visible rows and map cells; stop before the frame is full |
@@ -63,11 +63,10 @@ A name comes from ROOTS, else NAMES; the first wins when a hash has several. The
 cell by short hash. Printed source uses `@name` only when the name is a safe token
 (`is_safe_call_name`, `sexpr.rs:235`), otherwise `#` and the full hash.
 
-"Sealed" is a claim, not a verified fact, and is set after the scan. Legacy PROVENANCE maps hash to origin
-directly. Format `/2` lists `packages[].record.root_hashes`: take those present in INDEX, handle packages in
-the compiler's order (`bundle.rs:1805`), first claim wins, spread along call edges, then add
-`unverified_claims`. The compiler spreads only from packages whose signature verifies, so this app may mark
-more cells than it does.
+"Sealed" is set after the scan. Legacy PROVENANCE maps hash to origin directly and is never signed. Format `/2` lists
+`packages[].record.root_hashes`: take those present in INDEX, handle packages in the compiler's order
+(`bundle.rs:1805`), first claim wins, spread along call edges from packages whose signature is valid, then add
+`unverified_claims`. See "Signatures" at the end.
 
 ### 3.2 Decoded cell
 
@@ -165,3 +164,16 @@ bundles lose provenance and must be signed again. This phase gets its own spec.
 3. Format changes need code here. The version checks make that a clear error.
 4. Byte loops cost 0.3 to 0.7 microseconds per byte, so work per frame must follow what is visible,
    not the size of the bundle.
+
+## Signatures (added 2026-12-25)
+
+Binaric `f32b4e8` added `verify_mldsa87_ctx`, allowed checks without a key in `binaric-ui`, and added the read-only `(cap trust)`.
+
+- `tp_sigs` checks the bundle's signatures (ML-DSA-87 and Ed25519) over `BLAKE3("binaric-bundle-v1" || ROOTS)`. One wrong
+  signature makes the bundle invalid, as in the compiler.
+- `tp_record` rebuilds the signed form of a package record from its JSON (`canonical_record_bytes` in `pkg.rs`) and checks it. A record
+  that cannot be read, such as one with an effect we do not know, stays unverified and is never called valid.
+- `tp_prov` spreads a package to the cells it calls only when its signature is valid, like the compiler.
+- `tp_vouch` is the only cell that sees the trusted keys. It looks keys up by SHA-256 and writes labels into the package rows.
+- Differences from the compiler: it refuses to open a bundle with a wrong cell hash or a malformed record, while this app opens
+  it and says what is wrong. License and package name rules are not checked here.

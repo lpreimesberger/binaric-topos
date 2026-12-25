@@ -1,13 +1,14 @@
 ; SPDX-FileCopyrightText: Copyright (c) 2026 Creative Artistic Technology (CAT) Camp, Lee Preimesberger
 ; SPDX-License-Identifier: MIT
-; Reads and checks a bundle: (root, code, bytes, index offset, cells, cell table, callees, callers, runtime, order, packages).
+; Reads and checks a bundle: (root, code, bytes, index offset, cells, cell table, callees, callers, runtime, order, packages,
+; signatures as in @tp_sigs).
 ; Code 0 is good, 90 cannot be read, 99 the same bytes as %old (nothing else is worked out), others as in @tp_err_text.
-(program [fs] ((%r (cap fs_root)) (%path bytes) (%old bytes)) -> ((cap fs_root) i64 bytes i64 i64 bytes bytes bytes bytes bytes bytes)
+(program [fs crypto] ((%r (cap fs_root)) (%path bytes) (%old bytes)) -> ((cap fs_root) i64 bytes i64 i64 bytes bytes bytes bytes bytes bytes bytes)
   ((%rb %rok %data %re) (call @tp_read_file %r %path))
   (%same (prim and %rok (prim bytes_eq %data %old)))
-  ((%code %x %n %t %e %a %u %o %k)
+  ((%code %x %n %t %e %a %u %o %k %sg)
     (if %same
-      (then (results 99 0 0 #x"" #x"" #x"" #x"" #x"" #x""))
+      (then (results 99 0 0 #x"" #x"" #x"" #x"" #x"" #x"" #x""))
       (else
         ((%sok %sc %so %sec) (call @tp_sections %data))
         (%xo (call @tp_u32 %sec 8))
@@ -16,13 +17,14 @@
             (then ((%a1 %b1 %c1 %d1 %e1) (call @tp_cells %data %sec)) (results %a1 %b1 %c1 %d1 %e1))
             (else (results false %sc 0 0 #x""))))
         (%code1 (select %rok (select %cok 0 %cc) 90))
-        ((%tb %ge %ga %gu %od %pp)
+        ((%tb %ge %ga %gu %od %pp %gg)
           (if (prim eq %code1 0)
             (then
               ((%tz %e2 %a2 %u2) (call @tp_scan %data %sec %cn %ct))
               ((%t2 %p2) (call @tp_prov %data %sec %cn %tz %e2))
               (%o2 (call @tp_order %data %t2 %cn))
-              (results %t2 %e2 %a2 %u2 %o2 %p2))
-            (else (results #x"" #x"" #x"" #x"" #x"" #x""))))
-        (results %code1 (prim add %xo 4) %cn %tb %ge %ga %gu %od %pp))))
-  (results %rb %code %data %x %n %t %e %a %u %o %k))
+              (%s2 (call @tp_sigs %data %sec))
+              (results %t2 %e2 %a2 %u2 %o2 %p2 %s2))
+            (else (results #x"" #x"" #x"" #x"" #x"" #x"" #x""))))
+        (results %code1 (prim add %xo 4) %cn %tb %ge %ga %gu %od %pp %gg))))
+  (results %rb %code %data %x %n %t %e %a %u %o %k %sg))

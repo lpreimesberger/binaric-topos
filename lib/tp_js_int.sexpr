@@ -1,0 +1,11 @@
+; SPDX-FileCopyrightText: Copyright (c) 2026 Creative Artistic Technology (CAT) Camp, Lee Preimesberger
+; SPDX-License-Identifier: MIT
+; The unsigned JSON number at %p, or -1.
+(program [] ((%j bytes) (%p i64)) -> (i64)
+  ((%i9 %v9)
+    (theta ((%i i64 %p) (%v i64 -1))
+      ((%k %c) (prim bytes_at %j %i))
+      (%d (prim and %k (prim and (prim lt 47 %c) (prim lt %c 58))))
+      (%x (prim add (prim mul (select (prim lt %v 0) 0 %v) 10) (prim sub %c 48)))
+      (results %d (prim add %i 1) (select %d %x %v))))
+  (results %v9))

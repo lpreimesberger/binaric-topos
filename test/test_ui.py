@@ -3,7 +3,7 @@
 # SPDX-FileCopyrightText: Copyright (c) 2026 Creative Artistic Technology (CAT) Camp, Lee Preimesberger
 """Drives the app through scripted events. Paths that must end on the same screen are compared as images, and every
 extra bundle must open. usage: test_ui.py [extra.bnr ...]   (needs dist/topos.bnr). Set TOPOS_SHOTS=<dir> to keep images."""
-import json, os, pathlib, shutil, subprocess, sys, tempfile
+import itertools, json, os, pathlib, shutil, struct, subprocess, sys, tempfile
 from concurrent.futures import ThreadPoolExecutor
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 key = lambda k: {'kind': 'key_down', 'key': k}
@@ -55,9 +55,31 @@ DIFFER = [('map', 'graph'), ('map', 'open moved'), ('map', 'map, drag'), ('map',
           ('graph', 'open moved'), ('graph', 'graph key'), ('graph', 'graph click'), ('graph click', 'graph, click second'), ('graph, one hop', 'graph, two hops'), ('graph', 'graph, small window'), ('graph, two hops', 'graph, wide'), ('graph after search', 'graph of a package cell'),
           ('open moved', 'link, back'), ('picker', 'open'), ('picker', 'bad file'), ('open', 'link'), ('open', 'search'), ('search', 'no match'), ('open', 'scroll index'), ('open', 'sideways'), ('open', 'small window'), ('picker', 'folder'), ('index click', 'open')]
 
-def shot(root, events, png):
+def trust_cases(t, plain):
+    """Bundles and trusted keys for every wording: (name, folder, events, trusted keys)."""
+    run = lambda *a: subprocess.run(['binaric', *map(str, a)], capture_output=True, check=True)
+    k = t / 'k'; run('bundle', 'keygen', '-o', k); (t / 'p.bnr').write_bytes(plain); run('bundle', 'sign', t / 'p.bnr', '--key', f'{k}.bkey.json', '-o', t / 's.bnr'); s = (t / 's.bnr').read_bytes()
+    sec = {x[0]: x[1:] for x in (struct.unpack_from('<HQQ', plain, 16 + 18 * i) for i in range(struct.unpack_from('<H', plain, 14)[0]))}
+    prov = json.loads(plain[sec[0x8005][0]:sum(sec[0x8005])]); au = prov['packages'][0]['record']['author']; (t / 'a.bpub.json').write_text(json.dumps({'format': 'binaric-pubkey-v1', **au}))
+    for d in ('none', 'signer', 'auditor', 'author', 'author as auditor'): (t / d).mkdir()
+    for d, pub, role in (('signer', f'{k}.bpub.json', 'author'), ('auditor', f'{k}.bpub.json', 'auditor'), ('author', t / 'a.bpub.json', 'author'), ('author as auditor', t / 'a.bpub.json', 'auditor')):
+        run('trust', 'add', pub, '--label', 'Somebody', '--role', role, '--trust-dir', t / d)
+    obj = next(struct.unpack_from('<HQQ', s, 16 + 18 * i)[1] for i in range(16) if struct.unpack_from('<H', s, 16 + 18 * i)[0] == 3)
+    flip = lambda b, i: b[:i] + bytes([b[i] ^ 1]) + b[i + 1:]
+    dg = plain.index(b'"sig_hex":"') + 500; bad = plain[:dg] + (b'0' if plain[dg:dg + 1] != b'0' else b'1') + plain[dg + 1:]
+    for n, b in (('plain', plain), ('signed', s), ('wrong', flip(s, len(s) - 1)), ('changed', flip(s, obj + 400)), ('record', bad)): (t / f'f {n}').mkdir(); (t / f'f {n}' / 'x.bnr').write_bytes(b)
+    go = [key('Enter')] + AWAY; pkg = go + typ('/prims/index') + [key('Enter'), key('Escape')]; near = go + typ('g/parse_request') + [key('Enter'), key('Escape')]
+    F = lambda n: t / f'f {n}'
+    return [('unsigned', F('plain'), go, t / 'none'), ('unknown signer', F('signed'), go, t / 'none'), ('trusted signer', F('signed'), go, t / 'signer'), ('auditor', F('signed'), go, t / 'auditor'),
+            ('other key trusted', F('signed'), go, t / 'author'), ('wrong signature', F('wrong'), go, t / 'signer'), ('wrong signature, no keys', F('wrong'), go, t / 'none'), ('changed cell', F('changed'), go, t / 'signer')] \
+         + [(f'{w}, {n}', F(f), e, t / r) for w, e in (('package', pkg), ('graph', near)) for n, f, r in (('trusted', 'plain', 'author'), ('signed', 'plain', 'none'), ('wrong role', 'plain', 'author as auditor'), ('invalid', 'record', 'author'))] \
+         + [('map, good', F('plain'), go + typ('m'), t / 'none'), ('map, trusted', F('plain'), go + typ('m'), t / 'author'), ('map, invalid', F('record'), go + typ('m'), t / 'none')]
+TSAME = [('unknown signer', 'other key trusted'), ('wrong signature', 'wrong signature, no keys'), ('package, signed', 'package, wrong role'), ('graph, signed', 'graph, wrong role'), ('map, good', 'map, trusted')]
+TALL = [['unsigned', 'unknown signer', 'trusted signer', 'auditor', 'wrong signature', 'changed cell'], ['package, trusted', 'package, signed', 'package, invalid'], ['graph, trusted', 'graph, signed', 'graph, invalid'], ['map, good', 'map, invalid']]
+
+def shot(root, events, png, trust):
     ev = png.with_suffix('.json'); ev.write_text(json.dumps(events))
-    r = subprocess.run(['binaric-ui', 'run', str(ROOT / 'dist/topos.bnr'), '--root', 'topos', '--fs-root', str(root), '--width', '1280', '--height', '720',
+    r = subprocess.run(['binaric-ui', 'run', str(ROOT / 'dist/topos.bnr'), '--root', 'topos', '--fs-root', str(root), '--trust-dir', str(trust), '--width', '1280', '--height', '720',
                         '--fuel', 'unlimited', '--screenshot', str(png), '--events', str(ev)], capture_output=True, text=True, timeout=120)
     return None if r.returncode == 0 and png.exists() else (r.stderr or r.stdout)[-300:]
 
@@ -67,19 +89,22 @@ def main():
         t = pathlib.Path(t); files = t / 'files'; (files / 'sub').mkdir(parents=True); shots = t / 'shots'; shots.mkdir()
         for f in (ROOT / 'fixtures/bnr').glob('*.bnr'): shutil.copy(f, files)
         b = (files / 'bhttpd.bnr').read_bytes(); (files / 'bad.bnr').write_bytes(b[:5000]); shutil.copy(files / 'bhttpd.bnr', files / 'sub'); (files / 'notes.txt').write_text('x')
-        jobs = [(n, files, e, shots / f'{i:02d}.png') for i, (n, e) in enumerate(S.items())]
+        tc = t / 'trust'; tc.mkdir(); trust = trust_cases(tc, b)
+        jobs = [(n, files, e, shots / f'{i:02d}.png', tc / 'none') for i, (n, e) in enumerate(S.items())]
         for i, d in enumerate(sorted({pathlib.Path(a).read_bytes() for a in sys.argv[1:]})):
-            p = t / f'b{i}'; p.mkdir(); (p / 'x.bnr').write_bytes(d); jobs.append((f'bundle {i}', p, [key('Enter')], shots / f'b{i}.png'))
+            p = t / f'b{i}'; p.mkdir(); (p / 'x.bnr').write_bytes(d); jobs.append((f'bundle {i}', p, [key('Enter')], shots / f'b{i}.png', tc / 'none'))
+        nb = len(jobs); jobs += [(n, f, e, shots / f't{i}.png', r) for i, (n, f, e, r) in enumerate(trust)]
         with ThreadPoolExecutor(min(8, max(1, (os.cpu_count() or 2) // 2))) as ex: res = list(ex.map(lambda j: shot(*j[1:]), jobs))
         bad += [f'{j[0]}: {m}' for j, m in zip(jobs, res) if m]
         img = {j[0]: j[3].read_bytes() for j in jobs if j[3].exists()}
-        picker = shots / 'p.png'; shot(t / 'b0' if len(jobs) > len(S) else files, [], picker)
-        bad += [f'{j[0]}: still on the picker' for j in jobs[len(S):] if img.get(j[0]) == picker.read_bytes()]
-        for a, c in SAME:
+        picker = shots / 'p.png'; shot(t / 'b0' if nb > len(S) else files, [], picker, tc / 'none')
+        bad += [f'{j[0]}: still on the picker' for j in jobs[len(S):nb] if img.get(j[0]) == picker.read_bytes()]
+        diff = [p for g in TALL for p in itertools.combinations(g, 2)]
+        for a, c in SAME + TSAME:
             if img.get(a) != img.get(c): bad.append(f'"{a}" and "{c}" should look the same')
-        for a, c in DIFFER:
+        for a, c in DIFFER + diff:
             if img.get(a) == img.get(c): bad.append(f'"{a}" and "{c}" should look different')
         if os.environ.get('TOPOS_SHOTS'):
-            for j in jobs[:len(S)]: shutil.copy(j[3], pathlib.Path(os.environ['TOPOS_SHOTS']) / (j[0].replace(' ', '_').replace(',', '') + '.png')) if j[3].exists() else None
-    print('\n'.join(bad[:12])); print(f'{len(S)} scripts, {len(jobs) - len(S)} bundles opened, {len(SAME) + len(DIFFER)} comparisons, {len(bad)} failures'); sys.exit(bool(bad))
+            for j in jobs[:len(S)] + jobs[nb:]: shutil.copy(j[3], pathlib.Path(os.environ['TOPOS_SHOTS']) / (j[0].replace(' ', '_').replace(',', '') + '.png')) if j[3].exists() else None
+    print('\n'.join(bad[:12])); print(f'{len(S)} scripts, {nb - len(S)} bundles opened, {len(trust)} signature cases, {len(SAME) + len(DIFFER) + len(TSAME) + len(diff)} comparisons, {len(bad)} failures'); sys.exit(bool(bad))
 main()

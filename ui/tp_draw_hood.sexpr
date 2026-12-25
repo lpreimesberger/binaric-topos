@@ -102,7 +102,8 @@
                     (if (prim eq %k 3)
                       (then
                         (%pg (call @tp_pkg %f %pk %fl))
-                        ((%p2 %q2) (call @tp_plate %bb %cc %x %y %nw %nh %hot %nm %pg))
+                        ((%vd %by) (call @tp_verdict %pk %fl))
+                        ((%p2 %q2) (call @tp_plate %bb %cc %x %y %nw %nh %hot %nm %pg %vd))
                         (results %p2 %q2))
                       (else
                         (%r (prim shr_u %nw 1))

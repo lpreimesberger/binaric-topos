@@ -42,7 +42,7 @@ def cell(i, rows, callees, callers, uses, pkg):
             if a is not b and abs(a[2] - b[2]) < (a[4] + b[4]) / 2 and abs(a[3] - b[3]) < (a[5] + b[5]) / 2: return f'{a} overlaps {b}'
 
 def check(job):
-    name, b = job; callees, callers, uses, _, _ = expect(b); pkg = packages(b, o.bundle(b)[3]); n = len(callees)
+    name, b = job; callees, callers, uses, _, _ = expect(b); pkg = packages(b, o.bundle(b)[3])[0]; n = len(callees)
     with tempfile.TemporaryDirectory() as d:
         (pathlib.Path(d) / 'x.bnr').write_bytes(b)
         r = subprocess.run(['binaric', 'run', str(ROOT / 'dist/test.bnr'), '--root', 't_hood', '--engine', 'birc', '--fuel', 'unlimited',

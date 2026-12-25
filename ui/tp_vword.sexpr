@@ -1,0 +1,7 @@
+; SPDX-FileCopyrightText: Copyright (c) 2026 Creative Artistic Technology (CAT) Camp, Lee Preimesberger
+; SPDX-License-Identifier: MIT
+; What to call package verdict %v (0 unverified, 1 signed, 2 invalid, 3 signed by a trusted author): (colour, badge, word).
+(program [] ((%v i64)) -> (i64 bytes bytes)
+  (results (select (prim eq %v 1) 8 (select (prim eq %v 2) 13 (select (prim eq %v 3) 15 11)))
+    (prim str_as_bytes (select (prim eq %v 1) "SIGNED" (select (prim eq %v 2) "INVALID" (select (prim eq %v 3) "TRUSTED" "UNVERIFIED"))))
+    (prim str_as_bytes (select (prim eq %v 1) "signed" (select (prim eq %v 2) "INVALID" (select (prim eq %v 3) "trusted" "unverified"))))))

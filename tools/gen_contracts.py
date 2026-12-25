@@ -39,7 +39,7 @@ def main():
     fam = [''] * 13
     for i, n in o.FAM.items(): fam[i] = n
     tab = words(o.PRIMS + ['?'] * (64 - len(o.PRIMS)), 20) + words(o.SIMPLE + ['?'] * (64 - len(o.SIMPLE)), 20) \
-        + words(o.KEYS + ['?'] * (16 - len(o.KEYS)), 20) + words([x or '?' for x in fam] + ['?'] * 3, 20) + words(o.CH + ['?'] * 3, 20) + words(o.EFF + ['?'] * 2, 20)
+        + words(o.KEYS + ['?'] * (16 - len(o.KEYS)), 20) + words([x or '?' for x in fam] + ['?'] * 3, 20) + words(o.CH + ['?'] * 3, 20) + words(o.EFF, 20)
     out = {'lib/tp_contracts.sexpr': const('Contracts by id: ' + blob.__doc__, blob(rows)),
            'lib/tp_words.sexpr': const('20-byte padded words: 64 prims at 0, 64 caps at 64, 16 keys at 128, 16 families at 144, 16 typed ops at 160, 16 effects at 176.', tab)}
     stale = [p for p, s in out.items() if not (ROOT / p).exists() or (ROOT / p).read_text() != s]

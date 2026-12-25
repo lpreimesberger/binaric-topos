@@ -3,7 +3,7 @@
 ; Writes every cell of bundle %path as source into the existing folder %dir, one file a cell with calls by name, and
 ; %dir.cells with a line for each: hash, flags of the cell table, name. Prints how many cells, or why not:
 ; -1 the bundle is damaged, -2 a cell is damaged or cannot be decoded, -3 a file could not be read or written.
-(program [io fs] ((%root (cap fs_root)) (%out (cap stdout)) (%path str) (%dir str)) -> ((cap fs_root) (cap stdout))
+(program [io fs crypto] ((%root (cap fs_root)) (%out (cap stdout)) (%path str) (%dir str)) -> ((cap fs_root) (cap stdout))
   ((%r1 %rok %f %re) (call @tp_read_file %root (prim str_as_bytes %path)))
   ((%sok %sc %so %sec) (call @tp_sections %f))
   ((%r9 %res)

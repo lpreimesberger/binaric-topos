@@ -2,7 +2,7 @@
 ; SPDX-License-Identifier: MIT
 ; Test driver: for every cell of bundle %path, writes the graph rows and the drawn 1280 by 720 frame to %dst, each after
 ; its u32 length. A frame that did not fit is written empty.
-(program [io fs] ((%root (cap fs_root)) (%out (cap stdout)) (%path str) (%dst str)) -> ((cap fs_root) (cap stdout))
+(program [io fs crypto] ((%root (cap fs_root)) (%out (cap stdout)) (%path str) (%dst str)) -> ((cap fs_root) (cap stdout))
   ((%r1 %rok %f %re) (call @tp_read_file %root (prim str_as_bytes %path)))
   ((%sok %sc %so %sec) (call @tp_sections %f))
   ((%ok %code %off %n %cells) (call @tp_cells %f %sec))
@@ -20,7 +20,7 @@
             (%s (call @tp_ss %s4 5 %i))
             (%rows (call @tp_rows %ca %ce %us %n %i))
             (%hood (call @tp_hood %s %tb %ca %rows %n))
-            ((%fk %fr) (call @tp_draw_viewer %s %f %n %tb %ce %ca #x"" #x"" #x"" #x"" %rows #x"" %hood %pk #x"" #x"" #x""))
+            ((%fk %fr) (call @tp_draw_viewer %s %f %n %tb %ce %ca #x"" #x"" #x"" #x"" %rows #x"" %hood %pk #x"" #x"" #x"" #x"0f7369676e6564"))
             (%fb (select %fk %fr #x""))
             (%lh (call @tp_w32 (prim bytes_len %hood)))
             (%lf (call @tp_w32 (prim bytes_len %fb)))

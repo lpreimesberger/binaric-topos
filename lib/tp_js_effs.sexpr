@@ -1,0 +1,26 @@
+; SPDX-FileCopyrightText: Copyright (c) 2026 Creative Artistic Technology (CAT) Camp, Lee Preimesberger
+; SPDX-License-Identifier: MIT
+; The JSON array of effect names at %p as an effect mask: (ok, mask). Unknown and repeated names are not ok.
+(program [] ((%j bytes) (%p i64)) -> (bool i64)
+  ((%ok0 %l) (call @tp_js_strs %j %p))
+  (%n (call @tp_u32 %l 0))
+  ((%i9 %at9 %ok9 %m9)
+    (theta ((%i i64 0) (%at i64 4) (%ok bool %ok0) (%m i64 0))
+      (%len (call @tp_u32 %l %at))
+      ((%k %s) (prim bytes_slice %l (prim add %at 4) %len))
+      (%in (prim lt %i %n))
+      (%b
+        (if %in
+          (then
+            ((%e9 %r9)
+              (theta ((%e i64 0) (%r i64 0))
+                (%w (call @tp_word (prim add 176 %e)))
+                (%hit (prim bytes_eq %w %s))
+                (%e2 (prim add %e 1))
+                (results (prim and (prim not %hit) (prim lt %e2 16)) %e2 (select %hit (prim shl 1 %e) 0))))
+            (results %r9))
+          (else (results 0))))
+      (%g (prim and %ok (prim or (prim not %in) (prim and (prim not (prim eq %b 0)) (prim eq (prim bitand %m %b) 0)))))
+      (%i2 (prim add %i 1))
+      (results (prim and %g (prim lt %i2 %n)) %i2 (prim add (prim add %at 4) %len) %g (prim bitor %m %b))))
+  (results %ok9 %m9))

@@ -45,12 +45,12 @@ class R:
     def i64(s): return struct.unpack('<q',s.take(8))[0]
     def lp(s): return s.take(s.u32())
     def end(s): assert s.p==len(s.b),'trailing'
-SIMPLE="stdout kv secret clock http mono stdin stderr log fs_root file dns net net_scoped conn listener public_rng key_rng nonce_counter ota tls sched tx rx env proc child args keystore window".split()
+SIMPLE="stdout kv secret clock http mono stdin stderr log fs_root file dns net net_scoped conn listener public_rng key_rng nonce_counter ota tls sched tx rx env proc child args keystore window clipboard trust".split()
 FAM={2:'pin',3:'pwm',4:'i2c',5:'spi',6:'audio',7:'led',8:'touch',9:'display',10:'dir'}
 KEYS='ml_dsa_87 ed25519 aes_256_gcm hmac_sha256 hmac_sha384 hmac_sha512 ml_kem_1024 kdf_secret ecdsa_p384'.split()
 PRIMS="add sub mul bitand eq lt str_eq str_concat i64_to_str not and or bytes_len bytes_eq bytes_concat bytes_at bytes_slice bytes_of_u8 str_as_bytes str_from_bytes bitor bitxor bitnot shl shr_u shr_s buf_new buf_of_bytes buf_len buf_get buf_set buf_write buf_read buf_freeze div_s rem_s div_u rem_u lt_u rotl rotr clz ctz popcnt".split()
 CH="chan_new_t tx_dup_t rx_dup_t chan_send_t chan_recv_t tx_close_t rx_close_t chan_send_after_t gpio_watch_t touch_watch_t stdin_watch_t tx_close_t/2 rx_close_t/2".split()
-EFF="io kv secret clock http fs net crypto hw raw sched proc env ui".split()
+EFF="io kv secret clock http fs net crypto hw raw sched proc env ui clipboard trust".split()
 KIND="const prim bedrock gamma theta hole call inject match periph seq par spawn chan_typed".split()
 def ty(r):
     t=r.u8()

@@ -272,7 +272,7 @@ def watch(base, folder, title, allow, viewer, first):
 
 def open_viewer(folder):
     log = tempfile.TemporaryFile()
-    try: p = subprocess.Popen(['binaric-ui', 'run', VIEWER, '--root', 'topos', '--fs-root', folder.resolve(), '--title', 'Topos', '--width', '1280', '--height', '720'], stdin=subprocess.DEVNULL, stdout=log, stderr=log, start_new_session=True)
+    try: p = subprocess.Popen(['binaric-ui', 'run', VIEWER, '--root', 'topos', '--fs-root', folder.resolve(), '--allow-trust', '--title', 'Topos', '--width', '1280', '--height', '720'], stdin=subprocess.DEVNULL, stdout=log, stderr=log, start_new_session=True)
     except FileNotFoundError: raise Stop('binaric-ui is not on your PATH; use --no-viewer to work without it')
     p.log = log; return p
 

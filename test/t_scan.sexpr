@@ -1,12 +1,14 @@
 ; SPDX-FileCopyrightText: Copyright (c) 2026 Creative Artistic Technology (CAT) Camp, Lee Preimesberger
 ; SPDX-License-Identifier: MIT
-; Test driver: writes the tables of @tp_scan and @tp_prov for bundle %path to %dst, each after its u32 length.
-(program [io fs] ((%root (cap fs_root)) (%out (cap stdout)) (%path str) (%dst str)) -> ((cap fs_root) (cap stdout))
+; Test driver: writes the tables of @tp_scan, @tp_prov and @tp_sigs for bundle %path to %dst, each after its u32 length.
+(program [io fs crypto] ((%root (cap fs_root)) (%out (cap stdout)) (%path str) (%dst str)) -> ((cap fs_root) (cap stdout))
   ((%r1 %rok %f %re) (call @tp_read_file %root (prim str_as_bytes %path)))
   ((%sok %sc %so %sec) (call @tp_sections %f))
   ((%ok %code %off %n %cells) (call @tp_cells %f %sec))
   ((%a0 %b %c %d) (call @tp_scan %f %sec %n %cells))
   ((%a %pk) (call @tp_prov %f %sec %n %a0 %b))
+  (%sg (call @tp_sigs %f %sec))
+  (%ls (call @tp_w32 (prim bytes_len %sg)))
   (%la (call @tp_w32 (prim bytes_len %a)))
   (%lb (call @tp_w32 (prim bytes_len %b)))
   (%lc (call @tp_w32 (prim bytes_len %c)))
@@ -16,7 +18,7 @@
   (%wrote
     (match %op
       (arm 0 (%h)
-        ((%hh %wk %wn) (bedrock fs_write %h (prim bytes_concat %la %a %lb %b %lc %c %ld %d %lp %pk)))
+        ((%hh %wk %wn) (bedrock fs_write %h (prim bytes_concat %la %a %lb %b %lc %c %ld %d %lp %pk %ls %sg)))
         ((%ck %ce) (bedrock fs_close/2 %hh))
         (results %wn))
       (arm 1 (%e) (results (prim sub 0 %e)))))

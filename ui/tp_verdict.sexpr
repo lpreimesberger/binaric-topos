@@ -1,0 +1,9 @@
+; SPDX-FileCopyrightText: Copyright (c) 2026 Creative Artistic Technology (CAT) Camp, Lee Preimesberger
+; SPDX-License-Identifier: MIT
+; The verdict and the trusted author's name for the package that cell flags %fl name, from the rows of @tp_vouch.
+(program [] ((%pk bytes) (%fl i64)) -> (i64 bytes)
+  (%o (prim shl (prim sub (prim shr_u %fl 16) 1) 6))
+  (%v (call @tp_u32 %pk (prim add %o 32)))
+  (%a (call @tp_u32 %pk (prim add %o 36))) (%l (call @tp_u32 %pk (prim add %o 40)))
+  ((%k %nm) (prim bytes_slice %pk %a %l))
+  (results %v (select (prim eq %v 3) %nm #x"")))

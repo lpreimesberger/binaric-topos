@@ -1,0 +1,53 @@
+; SPDX-FileCopyrightText: Copyright (c) 2026 Creative Artistic Technology (CAT) Camp, Lee Preimesberger
+; SPDX-License-Identifier: MIT
+; The text of the JSON string whose quote is at %p, unescaped: (ok, text). A missing one, %p below 1, is empty.
+; Characters written as a pair of \\u escapes are not read; the compiler never writes them.
+(program [] ((%j bytes) (%p i64)) -> (bool bytes)
+  (%e (call @tp_js_skip %j %p))
+  ((%k %c) (prim bytes_at %j %p))
+  (%n (prim sub (prim sub %e %p) 2))
+  ((%sk %raw) (prim bytes_slice %j (prim add %p 1) %n))
+  (%good (prim and (prim and %k (prim eq %c 34)) %sk))
+  ((%i0 %esc)
+    (theta ((%i i64 0) (%x bool false))
+      ((%kk %cc) (prim bytes_at %raw %i))
+      (%hit (prim eq %cc 92))
+      (results (prim and %kk (prim not %hit)) (prim add %i 1) %hit)))
+  ((%ok9 %out9)
+    (if %esc
+      (then
+        ((%i9 %ok8 %o9)
+          (theta ((%i i64 0) (%ok bool true) (%o bytes #x""))
+            ((%k0 %a) (prim bytes_at %raw %i))
+            ((%k1 %b) (prim bytes_at %raw (prim add %i 1)))
+            (%bs (prim eq %a 92))
+            (%u (prim and %bs (prim eq %b 117)))
+            (%v
+              (if %u
+                (then
+                  ((%m9 %v9)
+                    (theta ((%m i64 0) (%v i64 0))
+                      ((%kh %h) (prim bytes_at %raw (prim add (prim add %i 2) %m)))
+                      (%lo (prim bitor %h 32))
+                      (%d (select (prim lt %h 58) (prim sub %h 48) (prim sub %lo 87)))
+                      (%hx (prim and %kh (select (prim lt %h 58) (prim lt 47 %h) (prim and (prim lt 96 %lo) (prim lt %lo 103)))))
+                      (%m2 (prim add %m 1))
+                      (results (prim and %hx (prim lt %m2 4)) %m2 (select %hx (prim bitor (prim shl %v 4) %d) -1))))
+                  (results %v9))
+                (else (results 0))))
+            (%pair (prim eq (prim bitand %v 63488) 55296))
+            (%u1 (prim bytes_of_u8 %v))
+            (%u2 (prim bytes_concat (prim bytes_of_u8 (prim bitor 192 (prim shr_u %v 6))) (prim bytes_of_u8 (prim bitor 128 (prim bitand %v 63)))))
+            (%u3 (prim bytes_concat (prim bytes_of_u8 (prim bitor 224 (prim shr_u %v 12))) (prim bytes_of_u8 (prim bitor 128 (prim bitand (prim shr_u %v 6) 63))) (prim bytes_of_u8 (prim bitor 128 (prim bitand %v 63)))))
+            (%ub (select (prim lt %v 128) %u1 (select (prim lt %v 2048) %u2 %u3)))
+            (%s (select (prim eq %b 110) 10 (select (prim eq %b 116) 9 (select (prim eq %b 114) 13 (select (prim eq %b 98) 8 (select (prim eq %b 102) 12
+              (select (prim or (prim eq %b 34) (prim or (prim eq %b 92) (prim eq %b 47))) %b -1)))))))
+            (%fine (select %bs (select %u (prim and (prim lt -1 %v) (prim not %pair)) (prim lt -1 %s)) true))
+            (%ch (select %bs (select %u %ub (prim bytes_of_u8 %s)) (prim bytes_of_u8 %a)))
+            (%g (prim and %ok (prim or (prim not %k0) %fine)))
+            (results (prim and %k0 %g) (prim add %i (select %bs (select %u 6 2) 1)) %g (select %k0 (prim bytes_concat %o %ch) %o))))
+        (results %ok8 %o9))
+      (else (results true %raw))))
+  (%none (prim lt %p 1))
+  (%ok (prim or %none (prim and %good %ok9)))
+  (results %ok (select (prim and %ok (prim not %none)) %out9 #x"")))
