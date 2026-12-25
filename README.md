@@ -43,8 +43,20 @@ The app can only see files under `--fs-root`.
 
 **Working:** file picker, cell index and search, source, callers, callees, runtime contracts, hash checks, history, the graph
 around a cell, the map of the whole bundle, and marking cells that claim to come from a package.
-**Not yet:** signature checks (package claims show as unverified), editing. The design is in
+**Not yet:** signature checks (package claims show as unverified), and starting an edit or seeing its result from the viewer. The design is in
 [docs/superpowers/specs](docs/superpowers/specs/2026-12-24-binaric-topos-design.md).
+
+## Edit a bundle
+
+```sh
+binaric store export tp_unpack -o dist/topos-unpack.bnr   # once
+tools/topos-edit app.bnr                                  # unpacks to app.edit/src and watches it
+tools/topos-edit save app.edit -o new.bnr                 # writes the result
+```
+
+Edit the files in `app.edit/src` with any editor. On each save everything is rebuilt and you see what changed, or the error
+and its line. Your original is never changed. Cells from a package are locked, and a change to what a root takes, returns or
+may do needs `--allow-interface`. The new bundle is unsigned and has no package records.
 
 | directory | contents |
 | --- | --- |
@@ -52,7 +64,7 @@ around a cell, the map of the whole bundle, and marking cells that claim to come
 | `ui/` | pure cells: input handling and drawing |
 | `app/` | cells that hold a capability, and the entry `topos` |
 | `test/` | `test/all.sh [more.bnr ...]` builds and runs every suite |
-| `tools/` | contract table generator and an independent Python decoder used as the test oracle |
+| `tools/` | `topos-edit`, the contract table generator and an independent Python decoder used as the test oracle |
 | `probes/` | small speed and drawing experiments |
 
 After a compiler update, run `python3 tools/gen_contracts.py` to refresh the contract table.

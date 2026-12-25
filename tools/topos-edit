@@ -1,0 +1,226 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: MIT
+# SPDX-FileCopyrightText: Copyright (c) 2026 Creative Artistic Technology (CAT) Camp, Lee Preimesberger
+"""Edit a Binaric bundle as source files. The original file is never changed.
+
+  topos-edit app.bnr                 unpack to app.edit/, then rebuild every time a file is saved (Ctrl-C stops)
+  topos-edit check app.edit          rebuild once and say what changed
+  topos-edit save app.edit -o new.bnr   rebuild and write the result to a new file
+
+  --allow-interface   accept changes to what a root takes, returns or may do"""
+import argparse, fcntl, json, os, pathlib, re, shutil, signal, subprocess, sys, tempfile, time
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+UNPACK = ROOT / 'dist/topos-unpack.bnr'
+HASH = re.compile(r'\b[0-9a-f]{64}\b')
+
+class Stop(Exception):
+    """A problem that ends the command."""
+
+def cli(*args):
+    try: return subprocess.run(['binaric', *map(str, args)], capture_output=True, text=True, timeout=300)
+    except FileNotFoundError: raise Stop('binaric is not on your PATH')
+    except subprocess.TimeoutExpired: raise Stop(f'binaric {args[0]} {args[1]} took more than 5 minutes')
+
+def must(what, *args):
+    r = cli(*args)
+    if r.returncode: raise Stop(f'{what}: {(r.stderr or r.stdout).strip()[-600:]}')
+    return r.stdout
+
+def file_name(name): return ''.join(chr(c) if chr(c) in '_-.' or chr(c).isalnum() and c < 128 else f'%{c:02x}' for c in name.encode()) + '.sexpr'
+
+def replace(path, data):
+    """Readers see the old contents or the new, never half."""
+    tmp = path.with_name(f'.{path.name}.new'); tmp.write_bytes(data); os.replace(tmp, path)
+
+def interface(graph):
+    """What each root takes, returns and may do."""
+    cell = {s['hash']: s for s in graph['subgraphs']}; out = {}
+    for r in graph['bundle']['roots']:
+        s = cell[r['hash']]; body = next(x for x in s['regions'] if x['id'] == s['body_region'])
+        out[r['name']] = [s['declared_effect_names'], [x['type'] for x in body['args']], body['results']]
+    return out
+
+class Bundle:
+    """The original bundle and its source, unpacked afresh so nothing in the edit folder can alter it."""
+    def __init__(self, path, tmp):
+        if not UNPACK.exists(): raise Stop(f'{UNPACK} is missing. Build it in {ROOT} with: binaric store export tp_unpack -o dist/topos-unpack.bnr')
+        (tmp / 'src').mkdir(parents=True); shutil.copyfile(path, tmp / 'x.bnr')
+        said = must('cannot unpack', 'run', UNPACK, '--root', 'tp_unpack', '--engine', 'birc', '--fuel', 'unlimited', '--fs-root', tmp, 'x.bnr', 'src').strip()
+        if said.startswith('-') or not said: raise Stop({'-1': 'the bundle is damaged', '-2': 'a cell in the bundle is damaged'}.get(said, f'cannot unpack the bundle ({said})'))
+        rows = [l.split(' ', 2) for l in (tmp / 'src.cells').read_text().splitlines()]
+        self.hash = {name: h for h, _, name in rows}
+        self.locked = {name for _, flags, name in rows if int(flags) & 2}
+        self.unnamed = {name for h, _, name in rows if name == 'cell-' + h[:16]}
+        self.text = {name: (tmp / 'src' / file_name(name)).read_bytes() for name in self.hash if (tmp / 'src' / file_name(name)).exists()}
+        self.graph = json.loads(must('cannot read the bundle', 'bundle', 'inspect', path, '--graph-json'))
+        self.id = self.graph['bundle']['bundle_id']; self.roots = [r['name'] for r in self.graph['bundle']['roots']]
+        by = {h: name for name, h in self.hash.items()}
+        # Other names for a cell that has a file already; they always follow that file.
+        self.alias = {x['name']: by[x['hash']] for x in self.graph['bundle']['roots'] + self.graph['bundle']['names'] if x['name'] not in self.hash}
+        if len(self.text) != len(rows) or len(self.hash) != len(rows): raise Stop('two cells have the same name, so this bundle cannot be edited')
+        if any(n.startswith('-') for n in self.roots): raise Stop('a root has a name that starts with -, so this bundle cannot be edited')
+        loose = [n for n, t in self.text.items() if re.search(rb'\((?:call|spawn) #[0-9a-f]{64}', t)]
+        if loose: raise Stop(f'{loose[0]} calls a cell whose name cannot be written in source, so this bundle cannot be edited')
+
+class Result:
+    def __init__(self): self.errors, self.edited, self.changed, self.unused, self.data, self.id = [], [], [], [], None, None
+    def fail(self, name, text, line=0, col=0): self.errors.append((name, line, col, ' '.join(text.split())))
+
+def explain(res, said, base, store):
+    """Turns the importer's one long message into the errors that matter, by cell."""
+    names = sorted(base.hash, key=len, reverse=True); any_name = '|'.join(map(re.escape, names + sorted(base.alias, key=len, reverse=True)))
+    m = re.search(r'import-dir failed to link \d+ file\(s\) \([^)]*\): (.*)', said, re.S)
+    if m:
+        cut = list(re.finditer(rf'(?:^|; )({any_name})\.sexpr(?: \(|(?=;|$))', m[1])); parts = []
+        for i, c in enumerate(cut): parts.append((c[1], m[1][c.end():cut[i + 1].start() if i + 1 < len(cut) else None].strip().removesuffix(')')))
+    else:
+        m = re.search(rf"'({any_name})\.sexpr': (.*)", said, re.S); parts = [(m[1], m[2])] if m else []
+    now = {h: n for n, h in json.loads(cli('store', 'list', '--store', store).stdout or '{"names":{}}')['names'].items()}
+    waiting = []
+    for name, text in parts:
+        if name in base.alias: continue
+        w = re.search(r"pending import '([^']*)'", text)
+        if w: waiting.append(name); continue
+        if re.match(r'subgraph not found: [0-9a-f]{64}', text): text = 'calls a cell by its hash, and no cell has that hash now; write @name instead'
+        at = re.search(r'line (\d+):(\d+): ', text)
+        if at: text = text[:at.start()].replace('parse error: ', '') + text[at.end():]
+        text = HASH.sub(lambda h: '@' + now[h[0]] if h[0] in now else h[0][:16], text)
+        res.fail(name, text, *(map(int, at.groups()) if at else (0, 0)))
+    if not res.errors and waiting: res.fail(waiting[0], 'these cells call each other in a circle: ' + ', '.join(waiting[:8]))
+    if not res.errors: res.fail('', said.strip()[-600:] or 'the compiler gave no reason')
+
+def build(base, src, allow_interface=False):
+    """Rebuilds everything in a fresh store. The result has data only if the edit is good."""
+    res = Result(); texts = {}
+    known = {file_name(n): n for n in base.hash}
+    for p in sorted(src.iterdir()):
+        if p.suffix == '.sexpr' and not p.name.startswith(('.', '#')) and p.name not in known: res.fail('', f'{p.name} is not a cell of this bundle; adding or renaming cells is not supported')
+    for f, name in known.items():
+        try: texts[name] = (src / f).read_bytes()
+        except OSError: res.fail(name, f'{f} is missing or cannot be read'); continue
+        if name in base.locked and texts[name] != base.text[name]: res.fail(name, 'comes from a package and cannot be edited; undo the change'); continue
+        try: texts[name].decode()
+        except UnicodeDecodeError: res.fail(name, 'is not UTF-8 text')
+    if res.errors: return res
+    with tempfile.TemporaryDirectory(prefix='topos-edit-') as t:
+        t = pathlib.Path(t); (t / 'src').mkdir(); store = t / 'store'
+        for name, text in texts.items(): (t / 'src' / file_name(name)).write_bytes(text)
+        for name, of in base.alias.items(): (t / 'src' / file_name(name)).write_bytes(texts[of])
+        r = cli('project', 'import-dir', t / 'src', '--store', store)
+        if r.returncode: explain(res, r.stderr or r.stdout, base, store); return res
+        now = json.loads(must('cannot list the rebuilt cells', 'store', 'list', '--store', store))['names']
+        res.changed = sorted(n for n in base.hash if now[n] != base.hash[n]); res.edited = [n for n in res.changed if texts[n] != base.text[n]]
+        for n in res.changed:
+            if n in base.locked: res.fail(n, 'comes from a package but would change, because it calls a cell you edited')
+        for n in base.unnamed: must('cannot rebuild', 'store', 'unbind', n, '--store', store)
+        must('cannot rebuild', 'store', 'export', *base.roots, '-o', t / 'new.bnr', '--store', store)
+        graph = json.loads(must('cannot read the rebuilt bundle', 'bundle', 'inspect', t / 'new.bnr', '--graph-json'))
+        # Nothing may still use an old version of a cell.
+        used = {s['hash'] for s in graph['subgraphs']}; good = {now[n]: n for n in base.hash}
+        for s in graph['subgraphs']:
+            if s['hash'] not in good or any(c not in good for c in s['call_targets']): res.fail(good.get(s['hash'], ''), 'still uses an old version of a cell')
+        res.unused = sorted(n for n in base.hash if now[n] not in used)
+        if not allow_interface:
+            old, new = interface(base.graph), interface(graph)
+            for n in old:
+                if new.get(n) != old[n]: res.fail(base.alias.get(n, n), 'is a root, and what it takes, returns or may do has changed; use --allow-interface if you mean it')
+        r = cli('bundle', 'verify', t / 'new.bnr')
+        if r.returncode: res.fail('', 'the rebuilt bundle does not verify: ' + (r.stderr or r.stdout).strip()[-300:])
+        if not res.errors: res.data = (t / 'new.bnr').read_bytes(); res.id = graph['bundle']['bundle_id']
+    return res
+
+def report(res, folder):
+    if res.errors:
+        for name, line, col, text in res.errors: print(f"  {folder / 'src' / file_name(name) if name else folder}{f':{line}:{col}' if line else ''}: {text}")
+        print(f'not built: {len(res.errors)} problem{"s" * (len(res.errors) != 1)}; the last good version is kept'); return
+    if not res.changed: print('good: same as the original'); return
+    also = [n for n in res.changed if n not in res.edited]
+    print(f"good: edited {', '.join(res.edited)}" + (f"; {len(also)} caller{'s' * (len(also) != 1)} changed too: {', '.join(also[:6])}{' ...' if len(also) > 6 else ''}" if also else ''))
+    if res.unused: print(f"  no longer used, so left out: {', '.join(res.unused[:6])}")
+
+def status(res, number):
+    """For the viewer: one fact a line, the free text last."""
+    rows = ['topos-edit 1', f'build {number}', 'good' if res.data else 'bad'] + [f'edited {n}' for n in res.edited] + [f'changed {n}' for n in res.changed if n not in res.edited]
+    return '\n'.join(rows + [f'error {line} {col} {name or "-"} {text}' for name, line, col, text in res.errors]).encode() + b'\n'
+
+def create(bundle, folder):
+    """Makes the edit folder, only after showing that the bundle survives a rebuild. It appears whole or not at all."""
+    with tempfile.TemporaryDirectory(prefix=f'.{folder.name}.', dir=folder.parent) as t:
+        t = pathlib.Path(t); new = t / 'new'; (new / 'src').mkdir(parents=True); shutil.copyfile(bundle, new / 'base.bnr')
+        base = Bundle(new / 'base.bnr', t / 'unpacked')
+        for name, text in base.text.items():
+            p = new / 'src' / file_name(name); p.write_bytes(text)
+            if name in base.locked: p.chmod(0o444)
+        res = build(base, new / 'src')
+        if res.errors or res.changed or res.id != base.id: raise Stop('rebuilding this bundle without edits does not give the same bundle, so editing it is not safe' + (f': {res.errors[0][3]}' if res.errors else ''))
+        (new / 'current.bnr').write_bytes(res.data); (new / 'status').write_bytes(status(res, 0)); os.rename(new, folder)
+    return base
+
+def lock(folder):
+    f = open(folder / 'lock', 'w')
+    try: fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError: raise Stop(f'{folder} is already being edited by another topos-edit')
+    return f
+
+def snapshot(src):
+    out = {}
+    for p in src.iterdir():
+        if p.suffix == '.sexpr' and not p.name.startswith(('.', '#')):
+            try: s = p.stat(); out[p.name] = (s.st_mtime_ns, s.st_ctime_ns, s.st_size, s.st_ino)
+            except OSError: out[p.name] = None
+    return out
+
+def watch(base, folder, allow):
+    number, last = 0, None
+    while True:
+        seen = snapshot(folder / 'src')
+        if seen != last:
+            # Wait until the editor has finished writing.
+            time.sleep(0.15)
+            if snapshot(folder / 'src') != seen: continue
+            res = build(base, folder / 'src', allow); number += 1
+            if snapshot(folder / 'src') != seen: continue
+            if res.data: replace(folder / 'current.bnr', res.data)
+            replace(folder / 'status', status(res, number)); report(res, folder); sys.stdout.flush(); last = seen
+        time.sleep(0.3)
+
+def opened(folder, tmp):
+    if not (folder / 'base.bnr').is_file() or not (folder / 'src').is_dir(): raise Stop(f'{folder} is not a topos-edit folder')
+    return Bundle(folder / 'base.bnr', tmp)
+
+def main():
+    args = sys.argv[1:]; command = args.pop(0) if args and args[0] in ('check', 'save') else 'edit'
+    ap = argparse.ArgumentParser(prog='topos-edit', description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument('path', type=pathlib.Path); ap.add_argument('-o', '--output', type=pathlib.Path); ap.add_argument('--allow-interface', action='store_true')
+    a = ap.parse_args(args)
+    if (a.output is not None) != (command == 'save'): ap.error('save needs -o new.bnr' if command == 'save' else '-o is only for save')
+    with tempfile.TemporaryDirectory(prefix='topos-edit-') as t:
+        t = pathlib.Path(t) / 'base'
+        if command != 'edit':
+            base = opened(a.path, t); res = build(base, a.path / 'src', a.allow_interface); report(res, a.path)
+            if not res.data: return 1
+            if command == 'save':
+                try: f = open(a.output, 'xb')
+                except FileExistsError: raise Stop(f'{a.output} already exists; choose a new name')
+                with f: f.write(res.data)
+                print(f'wrote {a.output}, unsigned' + (' and without its package records' if base.locked else ''))
+            return 0
+        if not a.path.is_file(): raise Stop(f'{a.path} is not a file')
+        folder = a.path.with_suffix('.edit')
+        if folder.exists():
+            base = opened(folder, t)
+            if a.path.read_bytes() != (folder / 'base.bnr').read_bytes(): raise Stop(f'{a.path} has changed since {folder} was made; save or move that folder first')
+        else: base = create(a.path, folder)
+        with lock(folder):
+            print(f"{len(base.hash)} cells in {folder / 'src'}" + (f', {len(base.locked)} of them locked because they come from a package' if base.locked else '') + '. Ctrl-C stops.', flush=True)
+            watch(base, folder, a.allow_interface)
+
+def interrupted(*_): raise KeyboardInterrupt
+
+if __name__ == '__main__':
+    signal.signal(signal.SIGTERM, interrupted)   # so temporary folders are removed
+    try: sys.exit(main())
+    except Stop as e: sys.exit(f'topos-edit: {e}')
+    except OSError as e: sys.exit(f'topos-edit: {e}')
+    except KeyboardInterrupt: sys.exit(0)

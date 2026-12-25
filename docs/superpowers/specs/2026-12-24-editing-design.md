@@ -96,7 +96,7 @@ The helper never runs the edited program.
 
 1. **Unpack.** Every local bundle must rebuild to its original bundle ID, including the one with unnamed cells.
    Done 2026-12-24: all 48 do, every name you wrote is kept, and editing one cell changes exactly it and its callers.
-2. **Helper.** For each kind of mistake: broken syntax, wrong type, changed inputs, deleted file, edited package cell,
+2. **Helper.** Done 2026-12-24; a save shows its result in about 0.7 s for 47 cells. `e` and `request` come with step 3. For each kind of mistake: broken syntax, wrong type, changed inputs, deleted file, edited package cell,
    changed root. Each must be refused with the right cell named and `current.bnr` unchanged. Edit one cell and compare
    the changed cells with the callers found by the independent Python decoder.
 3. **Viewer.** Scripted runs for reload, errors and marks. Then one real session with an editor, because scripted
