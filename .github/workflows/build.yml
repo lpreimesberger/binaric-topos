@@ -1,0 +1,90 @@
+# SPDX-License-Identifier: MIT
+# SPDX-FileCopyrightText: Copyright (c) 2026 Creative Artistic Technology (CAT) Camp, Lee Preimesberger
+name: build
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # The compiler is built from this commit, then cached. A Binaric release that contains it could be downloaded instead.
+  BINARIC_COMMIT: f32b4e81c8cd927fa774902cba70229cb2571338
+
+jobs:
+  compiler:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - id: cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/binaric-bin
+          key: binaric-ubuntu-24.04-${{ env.BINARIC_COMMIT }}
+      - if: steps.cache.outputs.cache-hit != 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: lpreimesberger/Binaric
+          ref: ${{ env.BINARIC_COMMIT }}
+          persist-credentials: false
+      - if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          cargo build --release --locked -p binaric -p binaric-ui
+          mkdir -p ~/binaric-bin
+          cp target/release/binaric target/release/binaric-ui ~/binaric-bin/
+
+  test:
+    needs: compiler
+    name: test (${{ matrix.name }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Together these must name every suite in test/all.sh.
+          - { name: decoder, suites: sections decode cells print }
+          - { name: viewer, suites: scan hood map ui }
+          - { name: editing, suites: unpack edit follow }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/binaric-bin
+          key: binaric-ubuntu-24.04-${{ env.BINARIC_COMMIT }}
+          fail-on-cache-miss: true
+      - run: |
+          echo "$HOME/binaric-bin" >> "$GITHUB_PATH"
+          mkdir -p "$RUNNER_TEMP/shots"
+      - name: Build the bundles and run the suites
+        env:
+          TOPOS_SUITES: ${{ matrix.suites }}
+          TOPOS_SHOTS: ${{ runner.temp }}/shots
+        run: test/all.sh
+      - name: The committed store matches the sources
+        run: |
+          git status --porcelain
+          test -z "$(git status --porcelain)"
+      - if: matrix.name == 'viewer'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: bundles
+          path: |
+            dist/topos.bnr
+            dist/topos-unpack.bnr
+          if-no-files-found: error
+      - if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: screenshots-${{ matrix.name }}
+          path: ${{ runner.temp }}/shots
+          if-no-files-found: ignore

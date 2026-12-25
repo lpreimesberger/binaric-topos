@@ -4,6 +4,8 @@ SPDX-FileCopyrightText: Copyright (c) 2026 Creative Artistic Technology (CAT) Ca
 -->
 # binaric-topos
 
+[![build](https://github.com/lpreimesberger/binaric-topos/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/lpreimesberger/binaric-topos/actions/workflows/build.yml)
+
 A native viewer for Binaric `.bnr` bundles, written in Binaric and drawn with
 [Copper](https://github.com/lpreimesberger/binaric-copper). It is the desktop sibling of
 [Topos](https://github.com/lpreimesberger/topos), and reads bundles directly, without the compiler.
@@ -114,4 +116,7 @@ Not possible yet: adding or removing a root, and renaming a package's cells.
 | `tools/` | `topos-edit`, the contract table generator and an independent Python decoder used as the test oracle |
 | `probes/` | small speed and drawing experiments |
 
-After a compiler update, run `python3 tools/gen_contracts.py` to refresh the contract table.
+After a compiler update, run `python3 tools/gen_contracts.py` to refresh the contract table. If the update is needed to build
+the project, also change `BINARIC_COMMIT` in `.github/workflows/build.yml`.
+
+GitHub builds the bundles and runs every suite on each push and pull request. The bundles are attached to each run as `bundles`.
